@@ -65,7 +65,11 @@ export function useJobFacts() {
       key: "education" as JobFact,
       icon: GraduationCapIcon,
       label: t("jobs.factEducation"),
-      value: [job.education?.level, job.education?.field].filter(Boolean).join(" · "),
+      // Every education the job accepts, one or another
+      value: [job.education, ...(job.moreEducation ?? [])]
+        .map((e) => [e?.level, e?.field].filter(Boolean).join(" · "))
+        .filter(Boolean)
+        .join(" / "),
     },
     { key: "gender" as JobFact, icon: UserIcon, label: t("jobs.factGender"), value: job.requirements?.gender ?? "" },
     { key: "age" as JobFact, icon: CakeIcon, label: t("jobs.factAge"), value: ageRange(job) },

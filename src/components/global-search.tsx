@@ -197,7 +197,7 @@ export function GlobalSearch({ user }: { user: User }) {
         role="combobox"
         aria-expanded={open}
         aria-controls="global-search-results"
-        className="h-9 w-full rounded-full border bg-background ps-8 pe-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+        className="h-9 w-full rounded-full border bg-white ps-8 pe-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
       />
       </div>
       <button

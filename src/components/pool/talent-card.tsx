@@ -43,9 +43,9 @@ export function TalentCard({
             <p className="truncate text-sm text-muted-foreground">{talent.title || latestJob(talent.experiences)}</p>
           </div>
         </button>
-        {/* Employers: how well they match each of the employer's open jobs */}
-        <JobMatchTags talent={talent} className="min-w-0 shrink justify-end" />
       </div>
+      {/* Employers: how well they match each of the employer's open jobs */}
+      <JobMatchTags talent={talent} className="mt-4" />
       <SaveTalentButton talentId={talent.id} className="absolute end-3 top-3" />
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

@@ -907,7 +907,6 @@ export function jobInputProblem(input: JobInput) {
   if (!input.contractType) return "Please choose a contract type."
   const l = input.location
   if (!l.remote && !l.international && !l.iraqCity) return "Please choose the city the job is in."
-  if (!input.education?.level) return "Please choose the education needed."
   const req = input.requirements
   if (req) {
     const ages = [req.ageMin, req.ageMax].filter((n): n is number => n !== null)
@@ -940,6 +939,7 @@ function cleanJob(input: JobInput): JobInput {
     // Each language once
     languages: [...new Set(input.languages ?? [])],
     education: { level: input.education?.level ?? "", field: input.education?.field.trim() ?? "" },
+    moreEducation: (input.moreEducation ?? []).filter((e) => e.level).map((e) => ({ level: e.level, field: e.field.trim() })),
     requirements: {
       gender: input.requirements?.gender ?? "",
       ageMin: input.requirements?.ageMin ?? null,

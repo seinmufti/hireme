@@ -1,7 +1,6 @@
 "use client"
 
 import { CheckIcon, XIcon } from "lucide-react"
-import { MatchRing } from "@/components/jobs/match-ring"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useT } from "@/i18n/provider"
 import { matchDetails, matchPercent, type MatchableTalent } from "@/lib/matching"
@@ -26,50 +25,50 @@ export function JobMatchTags({ talent, className }: { talent: MatchableTalent; c
     .sort((a, b) => b.percent - a.percent)
   if (!mine.length) return null
 
-  const more = (from: number) =>
-    mine.length > from && (
-      <Tooltip>
-        <TooltipTrigger
-          className={cn(
-            "flex h-8 shrink-0 items-center rounded-full border bg-background px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted",
-            from === 1 ? "@lg:hidden" : "hidden @lg:flex"
-          )}
-          aria-label={t("pool.moreMatches", { count: mine.length - from })}
-        >
-          +{mine.length - from}
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="flex-col items-stretch gap-1 py-2">
-          {mine.slice(from).map(({ job, percent }) => (
-            <span key={job.id} className="flex items-center justify-between gap-4">
-              <span className="truncate">{job.title}</span>
-              <span className="font-semibold tabular-nums">{percent}%</span>
-            </span>
-          ))}
-        </TooltipContent>
-      </Tooltip>
-    )
-
+  const rest = mine.slice(2)
   return (
-    <div className={cn("flex items-center gap-1.5", className)}>
-      {mine.slice(0, 2).map(({ job, percent }, i) => (
+    <div className={cn("space-y-2 rounded-lg bg-muted/50 p-3", className)}>
+      {mine.slice(0, 2).map(({ job, percent }) => (
         <Tooltip key={job.id}>
-          <TooltipTrigger
-            className={cn(
-              "h-8 min-w-0 max-w-44 shrink items-center gap-1.5 rounded-full border bg-background ps-2.5 pe-0.5 text-xs font-medium hover:border-primary/30",
-              i === 0 ? "flex" : "hidden @lg:flex"
-            )}
-          >
-            <span className="truncate">{job.title}</span>
-            <MatchRing percent={percent} size={28} animate className="shrink-0" />
+          <TooltipTrigger className="flex w-full items-center gap-3 text-start text-xs">
+            <span className="min-w-0 flex-1 truncate font-medium">{job.title}</span>
+            <MatchBar percent={percent} />
           </TooltipTrigger>
           <TooltipContent side="bottom" className="flex-col items-stretch gap-1 py-2">
             <WhyItMatches talent={talent} job={job} percent={percent} />
           </TooltipContent>
         </Tooltip>
       ))}
-      {more(1)}
-      {more(2)}
+      {rest.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger className="text-xs font-medium text-muted-foreground hover:text-foreground">
+            {t("pool.moreMatches", { count: rest.length })}
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex-col items-stretch gap-1 py-2">
+            {rest.map(({ job, percent }) => (
+              <span key={job.id} className="flex items-center justify-between gap-4">
+                <span className="truncate">{job.title}</span>
+                <span className="font-semibold tabular-nums">{percent}%</span>
+              </span>
+            ))}
+          </TooltipContent>
+        </Tooltip>
+      )}
     </div>
+  )
+}
+
+/** A match as a short bar that fills up, with the percent beside it; green when strong, amber when partial. */
+function MatchBar({ percent }: { percent: number }) {
+  const tone = percent >= 70 ? "bg-emerald-500 text-emerald-700" : percent >= 40 ? "bg-amber-500 text-amber-700" : "bg-muted-foreground text-muted-foreground"
+  const [bar, text] = tone.split(" ")
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-border">
+        <span className={cn("block h-full rounded-full transition-[width] duration-700", bar)} style={{ width: `${percent}%` }} />
+      </span>
+      <span className={cn("w-9 text-end font-semibold tabular-nums", text)}>{percent}%</span>
+    </span>
   )
 }
 

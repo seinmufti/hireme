@@ -75,6 +75,15 @@ export function highestEducation(degrees: Degree[]) {
   return degrees.reduce((best, d) => (EDUCATION.indexOf(d.level) > EDUCATION.indexOf(best) ? d.level : best), "")
 }
 
+/** The highest degree with what it is in, e.g. "Bachelor's in Computer Science"; just the level when the field isn't known */
+export function highestDegreeLabel(degrees: Degree[]) {
+  const level = highestEducation(degrees)
+  if (!level) return ""
+  const d = degrees.find((x) => x.level === level && (x.field || x.name).trim()) ?? degrees.find((x) => x.level === level)
+  const subject = d?.field.trim() || d?.name.trim()
+  return subject ? `${level} in ${subject}` : level
+}
+
 /** "2023-06" -> "June 2023" */
 export function formatMonthYear(value: string) {
   const [y, m] = value.split("-").map(Number)

@@ -1,7 +1,7 @@
 "use client"
 
 import { BanknoteIcon, BriefcaseIcon, CakeIcon, GraduationCapIcon, LanguagesIcon, UserIcon } from "lucide-react"
-import { degreeDuration, formatDuration, formatJobPeriod, formatMonthYear, jobMonths, jobPlace } from "@/lib/format"
+import { degreeDuration, highestDegreeLabel, formatDuration, formatJobPeriod, formatMonthYear, jobMonths, jobPlace } from "@/lib/format"
 import { useT } from "@/i18n/provider"
 import type { Translate } from "@/i18n/translate"
 import { LANGUAGE_LEVELS } from "@/lib/options"
@@ -13,6 +13,7 @@ type FactsInput = {
   gender: string
   age: number | null
   education: string
+  degrees?: Degree[]
   languages: LanguageSkill[]
   totalMonths: number
   workPreference?: WorkPreference | null
@@ -51,7 +52,7 @@ export function portfolioFacts(t: FactsInput) {
     { icon: BriefcaseIcon, label: "Experience", value: t.totalMonths ? formatDuration(t.totalMonths) : "No experience yet" },
     { icon: CakeIcon, label: "Age", value: t.age === null ? "—" : `${t.age} years old` },
     { icon: UserIcon, label: "Gender", value: t.gender || "—" },
-    { icon: GraduationCapIcon, label: "Education", value: t.education || "—" },
+    { icon: GraduationCapIcon, label: "Education", value: (t.degrees && highestDegreeLabel(t.degrees)) || t.education || "—" },
     { icon: LanguagesIcon, label: "Languages", value: t.languages.map((l) => l.language).join(", ") || "—" },
     // Only when they've said what they expect
     ...(t.workPreference?.expectedSalary

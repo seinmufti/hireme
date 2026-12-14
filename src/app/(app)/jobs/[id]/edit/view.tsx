@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { JobForm } from "@/components/jobs/job-form"
 import { useT } from "@/i18n/provider"
 import { useStore } from "@/lib/store"
@@ -15,7 +16,7 @@ export function EditJobView({ id }: { id: string }) {
   if (!job) return <JobNotFound />
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("jobs.editTitle")}</h1>
+      <PageHeader title={t("jobs.editTitle")} subtitle={job.title} />
       <JobForm key={job.id} job={job} />
     </div>
   )

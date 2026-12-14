@@ -41,6 +41,7 @@
     ".next-demo/dev/types/**/*.ts"
   ],
   "exclude": [
+    "redefined",
     "node_modules"
   ]
 }

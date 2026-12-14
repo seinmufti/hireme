@@ -46,3 +46,8 @@ next-env.d.ts
 /.next-test/
 /.next-demo/
 /supabase/.temp/
+
+# HireMe Redefined (its own app in redefined/)
+/redefined/node_modules/
+/redefined/.next/
+/redefined/next-env.d.ts

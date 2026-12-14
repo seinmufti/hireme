@@ -10,9 +10,13 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-test/**",
+    ".next-demo/**",
+    "scripts/*.cjs",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // HireMe Redefined: its own app, checked on its own
+    "redefined/**",
   ]),
 ]);
 

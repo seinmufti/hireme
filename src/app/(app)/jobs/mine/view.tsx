@@ -1,13 +1,18 @@
 "use client"
 
+import { ON_BANNER, PageHeader } from "@/components/page-header"
 import { useMemo } from "react"
 import Link from "next/link"
-import { BellIcon, CopyIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react"
+import { BellIcon, SparklesIcon, CopyIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useDeadlineLabel } from "@/components/jobs/job-meta"
 import { useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
 import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
-import { useStore } from "@/lib/store"
+import { listingMissing, useStore } from "@/lib/store"
+import { matchPercent } from "@/lib/matching"
+import { toPoolTalent } from "@/lib/pool-talent"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { CompanyLogo } from "@/components/company-logo"
 import { useRoleGuard } from "@/lib/use-role-guard"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +27,17 @@ export function MyJobsView() {
   const notifications = useStore((s) => s.notifications)
   const applications = useStore((s) => s.applications)
   const setJobOpen = useStore((s) => s.setJobOpen)
+  const users = useStore((s) => s.users)
+  const talents = useStore((s) => s.talents)
+  // The Pool: job seekers whose CV is complete and shared
+  const pool = useMemo(
+    () =>
+      talents.flatMap((tl) => {
+        const u = users.find((x) => x.id === tl.userId)
+        return u && !listingMissing(u, tl).length ? [toPoolTalent(u, tl, null)] : []
+      }),
+    [talents, users]
+  )
   const jobs = useMemo(
     () =>
       allJobs
@@ -33,19 +49,23 @@ export function MyJobsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("jobs.myPosts")}</h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        // The company's logo, set from Profile
+        leading={<CompanyLogo employerId={viewer.id} size={64} className="rounded-xl border-white/30 ring-2 ring-white/30" />}
+        title={t("jobs.myPosts")}
+        subtitle={
+          <>
             {t("jobs.postsCount", { open: jobs.filter((j) => j.open).length })}
-          </p>
-          {/* What this page is for, in a line */}
-          <p className="mt-1 text-sm text-muted-foreground">{t("jobs.postsIntro")}</p>
-        </div>
-        <Link href="/jobs/new" className={buttonVariants()}>
-          <PlusIcon /> {t("jobs.postJob")}
-        </Link>
-      </div>
+            {/* What this page is for, in a line */}
+            <p className="mt-1">{t("jobs.postsIntro")}</p>
+          </>
+        }
+        actions={
+          <Link href="/jobs/new" className={cn(buttonVariants(), ON_BANNER)}>
+            <PlusIcon /> {t("jobs.postJob")}
+          </Link>
+        }
+      />
 
       {jobs.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card py-16 text-center">
@@ -55,10 +75,12 @@ export function MyJobsView() {
           </Link>
         </div>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-xl border bg-white">
           {jobs.map((j) => {
             const notified = notifications.filter((n) => n.jobId === j.id).length
             const applied = applications.filter((a) => a.jobId === j.id && !a.withdrawnAt).length
+            // Job seekers in the Pool who match this job by at least 75%
+            const estimated = pool.filter((p) => matchPercent(p, j) >= 75).length
             return (
               // Phones: the job on its own line, its numbers and buttons wrapping underneath
               <li key={j.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-5 md:flex-nowrap", !j.open && "bg-muted/30")}>
@@ -76,9 +98,17 @@ export function MyJobsView() {
                       {j.open ? t("jobs.open") : t("jobs.closed")}
                     </span>
                   </div>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {[j.category, locationLabel(j.location), j.contractType, t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
-                  </p>
+                  <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                    <p className="truncate">
+                      {[j.category, locationLabel(j.location), j.contractType, t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
+                    </p>
+                    <Tooltip>
+                      <TooltipTrigger className="flex shrink-0 cursor-help items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-primary">
+                        <SparklesIcon className="size-3" /> {estimated === 1 ? t("jobs.estimatedCandidateOne") : t("jobs.estimatedCandidates", { count: estimated })}
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-64">{t("jobs.estimatedHint")}</TooltipContent>
+                    </Tooltip>
+                  </div>
                 </div>
                 <Link href={`/jobs/${j.id}#applicants`} className="flex shrink-0 items-center gap-1.5 text-sm hover:underline">
                   <UsersIcon className="size-3.5 text-muted-foreground" /> {applied === 1 ? t("jobs.applicantsOne") : t("jobs.applicants", { count: applied })}

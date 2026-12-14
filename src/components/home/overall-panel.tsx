@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { BriefcaseIcon, GraduationCapIcon, LanguagesIcon, MapPinIcon } from "lucide-react"
 import { useI18n } from "@/i18n/provider"
-import { highestEducation, jobMonths, totalMonths } from "@/lib/format"
+import { highestDegreeLabel, jobMonths, totalMonths } from "@/lib/format"
 import { countryName, editCvAt, flagOf, type HomeTalent, type HomeUser } from "./home-data"
 
 /** Left sidebar: the job seeker's totals at a glance. */
@@ -24,7 +24,7 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
     .sort((a, b) => b[1] - a[1])
   const languages = talent?.languages.filter((l) => l.language) ?? []
   const country = user.country || (user.city ? "IQ" : "")
-  const education = talent ? highestEducation(talent.degrees) : ""
+  const education = talent ? highestDegreeLabel(talent.degrees) : ""
 
   return (
     <section className="rounded-xl border bg-card p-5">

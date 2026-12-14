@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader, PAGE_TOOLBAR } from "@/components/page-header"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { BriefcaseIcon, MailIcon, MapPinIcon, PhoneIcon, SearchIcon } from "lucide-react"
@@ -10,7 +11,6 @@ import { useT } from "@/i18n/provider"
 import { companyMatchesQuery, takesApplications } from "@/lib/jobs"
 import { useStore } from "@/lib/store"
 import { useRoleGuard } from "@/lib/use-role-guard"
-import { WithBrand } from "@/components/brand-name"
 
 // Every employer on HireMe with their contact details and open jobs.
 export function CompaniesView({ initialQuery }: { initialQuery: string }) {
@@ -38,13 +38,8 @@ export function CompaniesView({ initialQuery }: { initialQuery: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("companies.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            <WithBrand text={t("companies.count", { count: companies.length })} />
-          </p>
-        </div>
+      <PageHeader toolbar title={t("companies.title")} subtitle={t("companies.count", { count: companies.length })} />
+      <div className={PAGE_TOOLBAR}>
         <div className="relative w-full sm:w-80">
           <SearchIcon className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => setSearch(e.target.value)} placeholder={t("companies.searchPlaceholder")} className="h-8 ps-8" aria-label={t("companies.searchLabel")} />

@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArchiveIcon, ChevronDownIcon } from "lucide-react"
@@ -74,12 +75,13 @@ export function MyApplicationsView() {
     // The applications, and on wide screens the Actions card on the right (as on the other tabs)
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start lg:gap-6">
     <div className="min-w-0 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("applications.myTitle")}</h1>
-        {/* Show one stage: every stage, with how many are at it (the tiles below do the same) */}
-        {(
+      <PageHeader
+        title={t("applications.myTitle")}
+        actions={
+        /* Show one stage: every stage, with how many are at it (the tiles below do the same) */
+        (
           <Select value={only ?? "all"} onValueChange={(v) => setOnly(!v || v === "all" ? null : (v as SeekerStage))}>
-            <SelectTrigger className="h-9 w-48" aria-label={t("applications.filter")}>
+            <SelectTrigger className="h-9 w-48 border-white text-foreground" aria-label={t("applications.filter")}>
               <SelectValue>
                 {(v: string) => (v === "all" ? `${t("applications.allStages")} (${applications.length})` : `${t(`applications.stages.${v as SeekerStage}`)} (${applications.filter((x) => x.stage === v).length})`)}
               </SelectValue>
@@ -94,7 +96,7 @@ export function MyApplicationsView() {
             </SelectContent>
           </Select>
         )}
-      </div>
+      />
 
       {mine.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card py-16 text-center">

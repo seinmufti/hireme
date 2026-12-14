@@ -1,5 +1,6 @@
 "use client"
 
+import { ON_BANNER, ON_BANNER_QUIET, PageHeader, PAGE_TOOLBAR } from "@/components/page-header"
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { BanknoteIcon, BellPlusIcon, BellRingIcon, BriefcaseIcon, HeartIcon, PartyPopperIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react"
@@ -210,23 +211,24 @@ export function JobBrowser({
 
   return (
     <div className={compact ? "space-y-4" : "space-y-6"} style={compact ? ({ "--bar-h": `${barHeight}px` } as CSSProperties) : undefined}>
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div className={cn(compact && "flex flex-wrap items-baseline gap-x-3")}>
-          <h1 className="text-2xl font-semibold tracking-tight">{title ?? t("jobs.title")}</h1>
-        </div>
-        {role === "EMPLOYER" && (
-          <div className="flex gap-2">
-            <Link href="/jobs/mine" className={buttonVariants({ variant: "outline" })}>
-              <BriefcaseIcon /> {t("jobs.myPosts")}
-            </Link>
-            <Link href="/jobs/new" className={buttonVariants()}>
-              <PlusIcon /> {t("jobs.postJob")}
-            </Link>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        toolbar
+        title={title ?? t("jobs.title")}
+        actions={
+          role === "EMPLOYER" && (
+            <>
+              <Link href="/jobs/mine" className={cn(buttonVariants({ variant: "outline" }), ON_BANNER_QUIET)}>
+                <BriefcaseIcon /> {t("jobs.myPosts")}
+              </Link>
+              <Link href="/jobs/new" className={cn(buttonVariants(), ON_BANNER)}>
+                <PlusIcon /> {t("jobs.postJob")}
+              </Link>
+            </>
+          )
+        }
+      />
 
-      <div ref={barRef} className="z-30 -mx-4 space-y-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:sticky lg:top-14 lg:-mx-8 lg:px-8">
+      <div ref={barRef} className={cn("z-30 space-y-3 lg:sticky lg:top-14", PAGE_TOOLBAR)}>
         <div className={cn("flex flex-wrap items-center gap-3", compact && "lg:hidden")}>
           <div className="relative w-full sm:w-96">
             <SearchIcon className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -238,7 +240,7 @@ export function JobBrowser({
               aria-label={t("jobs.searchLabel")}
             />
           </div>
-          <div className="ms-auto hidden items-center gap-2 text-sm sm:flex">
+          <div className="hidden items-center gap-2 text-sm sm:flex">
             <span className="text-muted-foreground">{t("common.sort")}</span>
             {sortSelect}
           </div>
@@ -263,7 +265,7 @@ export function JobBrowser({
               onClick={() => setWithSalary((v) => !v)}
               className={cn(
                 "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm transition",
-                withSalary ? "border-primary/40 bg-brand-soft text-foreground" : "hover:bg-muted"
+                withSalary ? "border-primary/40 bg-brand-soft text-foreground" : "bg-white hover:bg-muted"
               )}
             >
               <BanknoteIcon className="size-3.5" /> {t("jobs.salaryShown")}
@@ -276,7 +278,7 @@ export function JobBrowser({
               onClick={() => setOnlySaved((v) => !v)}
               className={cn(
                 "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm transition",
-                onlySaved ? "border-primary/40 bg-brand-soft text-foreground" : "hover:bg-muted"
+                onlySaved ? "border-primary/40 bg-brand-soft text-foreground" : "bg-white hover:bg-muted"
               )}
             >
               <HeartIcon className={cn("size-3.5", onlySaved && "fill-current text-primary")} /> {t("common.savedForLater")}
@@ -366,7 +368,7 @@ export function JobBrowser({
             onClick={() => setOnlySaved((v) => !v)}
             className={cn(
               "flex h-7 items-center gap-1.5 rounded-full border bg-card px-2.5 text-xs transition",
-              onlySaved ? "border-primary/40 bg-brand-soft text-foreground" : "hover:bg-muted"
+              onlySaved ? "border-primary/40 bg-brand-soft text-foreground" : "bg-white hover:bg-muted"
             )}
           >
             <HeartIcon className={cn("size-3.5", onlySaved && "fill-current text-primary")} /> {t("common.savedForLater")}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, LayoutTemplateIcon, ListOrderedIcon, LoaderCircleIcon, SparklesIcon, XIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, LayoutTemplateIcon, ListOrderedIcon, LoaderCircleIcon, SparklesIcon, XIcon, EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -52,6 +52,7 @@ const EMPTY: JobInput = {
   salary: null,
   languages: [],
   education: { level: "", field: "" },
+  moreEducation: [],
   certifications: [],
   requirements: { gender: "", ageMin: null, ageMax: null, experienceYears: null },
 }
@@ -203,6 +204,7 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
           salary: source.salary,
           languages: source.languages ?? [],
           education: source.education ?? { level: "", field: "" },
+          moreEducation: source.moreEducation ?? [],
           certifications: source.certifications ?? [],
           requirements: source.requirements ?? NO_REQUIREMENTS,
         }
@@ -243,6 +245,17 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
   )
   const education = value.education ?? { level: "", field: "" }
   const [order, saveOrder] = useSectionOrder()
+  // Parts the employer left out of this job (the eye); a part that's shown must be filled in.
+  // Editing or copying a job: the parts it has no answer for start hidden.
+  const [hidden, setHidden] = useState<Set<SectionKey>>(() =>
+    source ? new Set(OPTIONAL_KEYS.filter((k) => isEmptyPart(k, { ...EMPTY, ...source }))) : new Set()
+  )
+  const toggleHidden = (key: SectionKey) =>
+    setHidden((h) => {
+      const next = new Set(h)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   const set = <K extends keyof JobInput>(key: K, v: JobInput[K]) => setValue((p) => ({ ...p, [key]: v }))
 
   const pickWorkplace = (w: WorkplaceKind) => {
@@ -253,15 +266,31 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!workplace) return toast.error(t("jobs.form.chooseWhere"))
-    const problem = jobInputProblem(value)
+    // A part that's shown must be filled in; a hidden one is left out of the job
+    const missing = OPTIONAL_KEYS.find((k) => !hidden.has(k) && isEmptyPart(k, value))
+    if (missing) {
+      document.getElementById(`job-part-${missing}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+      return toast.error(t("jobs.form.fillOrHide", { section: parts[missing].title }))
+    }
+    const input: JobInput = {
+      ...value,
+      skills: hidden.has("skills") ? [] : value.skills,
+      languages: hidden.has("languages") ? [] : value.languages,
+      education: hidden.has("education") ? { level: "", field: "" } : value.education,
+      moreEducation: hidden.has("education") ? [] : value.moreEducation,
+      certifications: hidden.has("certifications") ? [] : value.certifications,
+      requirements: hidden.has("requirements") ? NO_REQUIREMENTS : value.requirements,
+      salary: hidden.has("salary") ? null : value.salary,
+    }
+    const problem = jobInputProblem(input)
     if (problem) return toast.error(problem)
     if (job) {
-      const r = updateJob(job.id, value)
+      const r = updateJob(job.id, input)
       if (!r.ok) return toast.error(r.error)
       toast.success(t("jobs.form.updated"))
       router.push(`/jobs/${job.id}`)
     } else {
-      const r = postJob(value)
+      const r = postJob(input)
       if (!r.ok) return toast.error(r.error)
       toast.success(r.notified ? t("jobs.form.postedNotified", { count: r.notified }) : t("jobs.form.posted"))
       router.push(`/jobs/${r.jobId}`)
@@ -287,9 +316,8 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
       title: t("jobs.form.theJob"),
       body: (
         <>
-          <Field label={t("jobs.form.jobTitle")}>
-            <Input className="h-9" value={value.title} onChange={(e) => set("title", e.target.value)} placeholder={t("jobs.form.jobTitlePlaceholder")} />
-          </Field>
+          {/* The part is titled "Job title", so the box needs no label of its own */}
+          <Input className="h-9" aria-label={t("jobs.form.jobTitle")} value={value.title} onChange={(e) => set("title", e.target.value)} placeholder={t("jobs.form.jobTitlePlaceholder")} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t("jobs.form.contractType")}>
               <Choice label={t("jobs.form.contractType")} value={value.contractType} options={CONTRACT_TYPES} onChange={(v) => set("contractType", v)} />
@@ -342,28 +370,41 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
       ),
     },
     // The education needed: the lowest level, and the field of study if it matters
+    // More can be added: other educations the job also accepts
     education: {
       title: t("jobs.form.education"),
       body: (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label={t("jobs.form.educationLevel")}>
-            <Choice label={t("jobs.form.educationLevel")} value={education.level} options={EDUCATION} onChange={(level) => set("education", { ...education, level })} />
-          </Field>
-          <Field label={t("jobs.form.educationField")}>
-            <Input
-              className="h-9"
-              list="job-study-fields"
-              value={education.field}
-              onChange={(e) => set("education", { ...education, field: e.target.value })}
-              placeholder={t("jobs.form.educationFieldPlaceholder")}
-            />
-            <datalist id="job-study-fields">
-              {FIELDS_OF_STUDY.map((f) => (
-                <option key={f} value={f} />
-              ))}
-            </datalist>
-          </Field>
-        </div>
+        <>
+          {[education, ...(value.moreEducation ?? [])].map((ed, i) => {
+            const change = (next: { level: string; field: string }) =>
+              i === 0 ? set("education", next) : set("moreEducation", (value.moreEducation ?? []).map((x, j) => (j === i - 1 ? next : x)))
+            return (
+              <div key={i} className={cn("grid grid-cols-1 items-end gap-4 sm:grid-cols-[1fr_1fr_auto]", i > 0 && "border-t pt-4")}>
+                <Field label={i === 0 ? t("jobs.form.educationLevel") : t("jobs.form.educationOr")}>
+                  <Choice label={t("jobs.form.educationLevel")} value={ed.level} options={EDUCATION} onChange={(level) => change({ ...ed, level })} />
+                </Field>
+                <Field label={t("jobs.form.educationField")}>
+                  <Input className="h-9" list="job-study-fields" value={ed.field} onChange={(e) => change({ ...ed, field: e.target.value })} placeholder={t("jobs.form.educationFieldPlaceholder")} />
+                </Field>
+                {i > 0 ? (
+                  <Button type="button" variant="ghost" size="icon" aria-label={t("jobs.form.removeEducation")} onClick={() => set("moreEducation", (value.moreEducation ?? []).filter((_, j) => j !== i - 1))}>
+                    <XIcon />
+                  </Button>
+                ) : (
+                  <span className="hidden size-8 sm:block" />
+                )}
+              </div>
+            )
+          })}
+          <datalist id="job-study-fields">
+            {FIELDS_OF_STUDY.map((f) => (
+              <option key={f} value={f} />
+            ))}
+          </datalist>
+          <Button type="button" variant="outline" size="sm" onClick={() => set("moreEducation", [...(value.moreEducation ?? []), { level: "", field: "" }])}>
+            <PlusIcon /> {t("jobs.form.addEducation")}
+          </Button>
+        </>
       ),
     },
     // Licenses and certificates the job asks for (optional); any can be added
@@ -429,7 +470,11 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
     },
   }
   // New posts: a template fills the title, field, contract, competencies and description
-  const applyTemplate = (tpl: (typeof JOB_TEMPLATES)[number]) => setValue((v) => ({ ...v, ...tpl }))
+  const [department, setDepartment] = useState("")
+  const applyTemplate = ({ department, ...tpl }: (typeof JOB_TEMPLATES)[number]) => {
+    setDepartment(department)
+    setValue((v) => ({ ...v, ...tpl }))
+  }
 
   return (
     // Wide screens: templates on the left (new posts), the form, and its sections on the right to jump to and reorder
@@ -441,15 +486,15 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
           </h3>
           <ul className="p-1.5">
             {JOB_TEMPLATES.map((tpl) => (
-              <li key={tpl.title}>
+              <li key={tpl.department}>
                 <button
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className={cn("w-full rounded-lg px-2.5 py-2 text-start hover:bg-muted", value.title === tpl.title && "bg-brand-soft text-primary")}
+                  className={cn("w-full rounded-lg px-2.5 py-2 text-start hover:bg-muted", department === tpl.department && "bg-brand-soft text-primary")}
                 >
-                  <span className="block text-sm font-medium">{tpl.title}</span>
+                  <span className="block text-sm font-medium">{tpl.department}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {tpl.category} · {tpl.contractType}
+                    {tpl.skills.slice(0, 2).join(" · ")}
                   </span>
                 </button>
               </li>
@@ -466,27 +511,33 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
             <div className="no-scrollbar -mx-6 flex gap-1.5 overflow-x-auto px-6 [&>*]:shrink-0">
               {JOB_TEMPLATES.map((tpl) => (
                 <button
-                  key={tpl.title}
+                  key={tpl.department}
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className={cn("rounded-full border px-3 py-1 text-sm hover:bg-muted", value.title === tpl.title && "border-primary bg-brand-soft")}
+                  className={cn("rounded-full border px-3 py-1 text-sm hover:bg-muted", department === tpl.department && "border-primary bg-brand-soft")}
                 >
-                  {tpl.title}
+                  {tpl.department}
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        {order.map((key) => (
-          <section key={key} id={`job-part-${key}`} className="scroll-mt-24 space-y-4 p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-medium">{parts[key].title}</h2>
-              {parts[key].action}
-            </div>
-            {parts[key].body}
-          </section>
-        ))}
+        {order.map((key) => {
+          const off = hidden.has(key)
+          return (
+            <section key={key} id={`job-part-${key}`} className={cn("scroll-mt-24 space-y-4 p-6", off && "space-y-0 py-4")}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className={cn("font-medium", off && "text-muted-foreground line-through decoration-muted-foreground/40")}>{parts[key].title}</h2>
+                <div className="flex items-center gap-2">
+                  {!off && parts[key].action}
+                  {OPTIONAL_KEYS.includes(key) && <EyeToggle hidden={off} section={parts[key].title} onToggle={() => toggleHidden(key)} />}
+                </div>
+              </div>
+              {off ? <p className="text-xs text-muted-foreground">{t("jobs.form.hiddenPart")}</p> : parts[key].body}
+            </section>
+          )
+        })}
 
         <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] flex justify-end gap-2 rounded-b-xl bg-card/95 p-4 backdrop-blur lg:bottom-0">
           <Button type="button" variant="ghost" onClick={() => router.back()}>
@@ -496,7 +547,7 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
         </div>
       </form>
 
-      <SectionsCard order={order} titles={Object.fromEntries(order.map((k) => [k, parts[k].title])) as Record<SectionKey, string>} onReorder={saveOrder} />
+      <SectionsCard order={order} titles={Object.fromEntries(order.map((k) => [k, parts[k].title])) as Record<SectionKey, string>} onReorder={saveOrder} hidden={hidden} onToggle={toggleHidden} />
     </div>
   )
 }
@@ -504,6 +555,40 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
 /** The form's parts, in their default order */
 const SECTION_KEYS = ["field", "job", "where", "skills", "languages", "education", "certifications", "requirements", "salary", "deadline", "description"] as const
 type SectionKey = (typeof SECTION_KEYS)[number]
+/** Parts the employer can leave out of a job (the eye); the rest every job needs */
+const OPTIONAL_KEYS: SectionKey[] = ["skills", "languages", "education", "certifications", "requirements", "salary"]
+
+/** Whether a part has no answer yet */
+function isEmptyPart(key: SectionKey, v: JobInput) {
+  const r = v.requirements ?? NO_REQUIREMENTS
+  switch (key) {
+    case "skills":
+      return !v.skills.length
+    case "languages":
+      return !v.languages?.length
+    case "education":
+      return !v.education?.level
+    case "certifications":
+      return !v.certifications?.length
+    case "requirements":
+      return !r.gender && r.ageMin === null && r.ageMax === null && r.experienceYears === null
+    case "salary":
+      return !v.salary || (v.salary.min === null && v.salary.max === null)
+    default:
+      return false
+  }
+}
+
+/** The eye beside a part: shown (part of the job, must be filled in) or hidden (left out) */
+function EyeToggle({ hidden, section, onToggle, className }: { hidden: boolean; section: string; onToggle: () => void; className?: string }) {
+  const t = useT()
+  const label = hidden ? t("jobs.form.showPart", { section }) : t("jobs.form.hidePart", { section })
+  return (
+    <button type="button" onClick={onToggle} aria-pressed={hidden} aria-label={label} title={label} className={cn("rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground", className)}>
+      {hidden ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+    </button>
+  )
+}
 // The employer's order, kept in this browser
 const ORDER_KEY = "hireme-job-form-order"
 
@@ -535,7 +620,19 @@ function useSectionOrder() {
  * Wide screens, beside the form (like the CV's sections card): its parts in order. A click jumps to that part;
  * dragging a row (or its arrows) moves the part up or down in the form.
  */
-function SectionsCard({ order, titles, onReorder }: { order: SectionKey[]; titles: Record<SectionKey, string>; onReorder: (next: SectionKey[]) => void }) {
+function SectionsCard({
+  order,
+  titles,
+  onReorder,
+  hidden,
+  onToggle,
+}: {
+  order: SectionKey[]
+  titles: Record<SectionKey, string>
+  onReorder: (next: SectionKey[]) => void
+  hidden: Set<SectionKey>
+  onToggle: (key: SectionKey) => void
+}) {
   const t = useT()
   const [dragging, setDragging] = useState<SectionKey | null>(null)
   const move = (key: SectionKey, to: number) => {
@@ -571,7 +668,7 @@ function SectionsCard({ order, titles, onReorder }: { order: SectionKey[]; title
             <button
               type="button"
               onClick={() => document.getElementById(`job-part-${key}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="min-w-0 flex-1 truncate py-2 text-start text-sm"
+              className={cn("min-w-0 flex-1 py-2 text-start text-sm leading-snug break-words", hidden.has(key) && "text-muted-foreground line-through decoration-muted-foreground/40")}
             >
               {titles[key]}
             </button>
@@ -584,6 +681,7 @@ function SectionsCard({ order, titles, onReorder }: { order: SectionKey[]; title
                 <ChevronDownIcon className="size-3.5" />
               </button>
             </span>
+            {OPTIONAL_KEYS.includes(key) ? <EyeToggle hidden={hidden.has(key)} section={titles[key]} onToggle={() => onToggle(key)} className="me-1 shrink-0" /> : <span className="me-1 size-6 shrink-0" />}
           </li>
         ))}
       </ol>

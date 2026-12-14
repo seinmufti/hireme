@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useSearchParams } from "next/navigation"
 import { JobForm } from "@/components/jobs/job-form"
 import { useStore } from "@/lib/store"
@@ -15,12 +16,7 @@ export function NewJobView() {
   if (!viewer) return null
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("jobs.postJob")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("jobs.postingFor", { company: viewer.company })}
-        </p>
-      </div>
+      <PageHeader title={t("jobs.postJob")} subtitle={t("jobs.postingFor", { company: viewer.company })} />
       <JobForm key={from?.id ?? "new"} from={from} />
     </div>
   )

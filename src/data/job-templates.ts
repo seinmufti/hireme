@@ -1,81 +1,106 @@
 import type { JobInput } from "@/lib/types"
 
-// Starting points for a new job post: the employer picks one and edits the details.
+// Starting points for a new job post, by department (not a position): the employer picks one, writes the job
+// title and edits the details. It fills the field, contract, core competencies and a general description.
 // Where, deadline and salary are left for them to fill in.
 
-type Template = Pick<JobInput, "title" | "category" | "contractType" | "skills" | "description">
+type Template = Pick<JobInput, "category" | "contractType" | "skills" | "description"> & { department: string }
 
 export const JOB_TEMPLATES: Template[] = [
   {
-    title: "Sales Representative",
+    department: "Finance",
+    category: "Finance",
+    contractType: "Full-time",
+    skills: ["Accounting", "Financial Reporting", "Budgeting", "Microsoft Excel"],
+    description:
+      "Join our Finance department, which keeps the company's money in order.\n- Day-to-day bookkeeping, payments and reconciliations\n- Budgets, forecasts and monthly reports\n- Working with auditors, banks and the other departments",
+  },
+  {
+    department: "Sales",
     category: "Sales",
     contractType: "Full-time",
-    skills: ["Sales", "Negotiation", "Customer Service", "Communication"],
+    skills: ["Sales", "Negotiation", "Communication", "Customer Service"],
     description:
-      "Find new customers and look after existing ones.\n- Visit and call customers to present our products\n- Meet monthly sales targets\n- Keep customer records up to date\n- Kurdish and Arabic required, English a plus",
+      "Join our Sales department, which brings in and grows our customers.\n- Finding new customers and looking after existing ones\n- Presenting our products and closing deals\n- Working towards the team's targets",
   },
   {
-    title: "Customer Service Agent",
-    category: "Customer Service",
-    contractType: "Full-time",
-    skills: ["Customer Service", "Communication", "Patience", "Microsoft Office"],
-    description:
-      "Help our customers by phone, chat and in person.\n- Answer questions and solve problems quickly\n- Log every request and follow it up\n- Pass complex cases to the right team",
-  },
-  {
-    title: "Accountant",
-    category: "Accounting",
-    contractType: "Full-time",
-    skills: ["Accounting", "Microsoft Excel", "Financial Reporting"],
-    description:
-      "Keep the company's books accurate and on time.\n- Record daily transactions and reconcile accounts\n- Prepare monthly financial reports\n- Work with our auditors\n- Bachelor's in Accounting required",
-  },
-  {
-    title: "Software Developer",
-    category: "IT & Software",
-    contractType: "Full-time",
-    skills: ["JavaScript", "SQL", "Git", "Problem solving"],
-    description:
-      "Build and improve our web and mobile apps.\n- Write clean, tested code\n- Work with designers and other developers every day\n- Review code and fix bugs\n- 2+ years of experience",
-  },
-  {
-    title: "Digital Marketing Specialist",
+    department: "Marketing",
     category: "Marketing",
     contractType: "Full-time",
-    skills: ["Digital Marketing", "Social Media", "Content Writing", "Google Ads"],
+    skills: ["Digital Marketing", "Social Media", "Content Writing", "Communication"],
     description:
-      "Grow our brand online.\n- Plan and post on our social media channels\n- Run and measure online ad campaigns\n- Report monthly on what works",
+      "Join our Marketing department, which tells people who we are.\n- Campaigns online and offline\n- Content for our social media, website and events\n- Measuring what works and improving it",
   },
   {
-    title: "Administrative Assistant",
+    department: "Human Resources",
+    category: "Human Resources",
+    contractType: "Full-time",
+    skills: ["Recruitment", "Communication", "Employee Relations", "Microsoft Office"],
+    description:
+      "Join our Human Resources department, which looks after our people.\n- Hiring and welcoming new colleagues\n- Contracts, records, leave and payroll matters\n- Training and a good place to work",
+  },
+  {
+    department: "Administration",
     category: "Administration",
     contractType: "Full-time",
-    skills: ["Microsoft Office", "Organization", "Communication"],
+    skills: ["Microsoft Office", "Organization", "Communication", "Time Management"],
     description:
-      "Keep the office running smoothly.\n- Answer calls and welcome visitors\n- Manage schedules, files and supplies\n- Prepare letters and simple reports",
+      "Join our Administration department, which keeps the office running.\n- Documents, schedules and correspondence\n- Supporting the managers and the other departments\n- Welcoming visitors and handling calls",
   },
   {
-    title: "Registered Nurse",
-    category: "Medical & Healthcare",
+    department: "Customer Service",
+    category: "Customer Service",
     contractType: "Full-time",
-    skills: ["Patient Care", "Teamwork", "Communication"],
+    skills: ["Customer Service", "Communication", "Problem Solving", "Patience"],
     description:
-      "Care for patients on our ward.\n- Give medication and record patient observations\n- Work with doctors on care plans\n- Rotating shifts\n- Nursing license required",
+      "Join our Customer Service department, which helps our customers every day.\n- Answering questions by phone, chat and in person\n- Solving problems and following them up\n- Passing feedback on to the right team",
   },
   {
-    title: "Warehouse Worker",
+    department: "IT & Software",
+    category: "IT & Software",
+    contractType: "Full-time",
+    skills: ["Problem Solving", "Teamwork", "Networking", "Software Development"],
+    description:
+      "Join our IT department, which builds and runs our systems.\n- Software, networks and devices the company relies on\n- Supporting colleagues with their technical needs\n- Keeping our systems and data safe",
+  },
+  {
+    department: "Engineering",
+    category: "Engineering",
+    contractType: "Full-time",
+    skills: ["AutoCAD", "Project Management", "Problem Solving", "Teamwork"],
+    description:
+      "Join our Engineering department, which plans and delivers our projects.\n- Designs, drawings and technical studies\n- Site work and quality checks\n- Working safely and to the standards",
+  },
+  {
+    department: "Operations",
+    category: "Operations",
+    contractType: "Full-time",
+    skills: ["Operations Management", "Organization", "Problem Solving", "Teamwork"],
+    description:
+      "Join our Operations department, which keeps the business running smoothly.\n- Planning and running daily work\n- Improving how things are done\n- Working closely with every other team",
+  },
+  {
+    department: "Logistics & Supply Chain",
     category: "Logistics & Supply Chain",
     contractType: "Full-time",
-    skills: ["Inventory Management", "Teamwork", "Attention to detail"],
+    skills: ["Inventory Management", "Organization", "Teamwork", "Time Management"],
     description:
-      "Receive, store and send out goods.\n- Check deliveries against orders\n- Keep the warehouse tidy and safe\n- Forklift certificate is a plus",
+      "Join our Logistics department, which gets things where they need to be.\n- Stock, warehouses and deliveries\n- Working with suppliers and drivers\n- Accurate records and on-time shipments",
   },
   {
-    title: "Intern",
-    category: "Administration",
-    contractType: "Internship",
-    skills: ["Communication", "Microsoft Office", "Willingness to learn"],
+    department: "Legal",
+    category: "Legal",
+    contractType: "Full-time",
+    skills: ["Contract Law", "Legal Research", "Attention to Detail", "Communication"],
     description:
-      "A paid three-month internship for students and fresh graduates.\n- Support the team with daily tasks\n- Learn how the business works from the inside\n- Final-year students welcome",
+      "Join our Legal department, which protects the company.\n- Contracts and agreements\n- Advice to the other departments\n- Making sure we follow the law",
+  },
+  {
+    department: "Healthcare",
+    category: "Medical & Healthcare",
+    contractType: "Full-time",
+    skills: ["Patient Care", "Communication", "Teamwork", "Attention to Detail"],
+    description:
+      "Join our medical team, which cares for our patients.\n- Patient care to a high standard\n- Working with doctors, nurses and staff\n- Accurate records and following procedures",
   },
 ]

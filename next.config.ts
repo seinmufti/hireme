@@ -19,6 +19,9 @@ const BASE_PATH = isDemo ? `${MOUNT}/demo` : MOUNT
 const SEGMENT = BASE_PATH.slice(1).replace("/", "\\/")
 
 /** The demo is its own deployment (its own server locally); the real app shows it at /demo. */
+/** HireMe Redefined (the redefined/ folder): its own deployment, shown at /demo/redefined from both the real app and the demo. */
+const REDEFINED_ORIGIN = process.env.HIREME_REDEFINED_ORIGIN ?? (process.env.VERCEL ? "https://hireme-redefined.vercel.app" : "http://localhost:3004")
+
 const DEMO_ORIGIN = process.env.HIREME_DEMO_ORIGIN ?? (process.env.VERCEL ? "https://hireme-demo.vercel.app" : "http://localhost:3002")
 
 const nextConfig: NextConfig = {
@@ -60,8 +63,14 @@ const nextConfig: NextConfig = {
     ]
   },
   async rewrites() {
-    if (isDemo) return []
+    // basePath: false, so the demo's /demo base path doesn't get in the way of /demo/redefined
+    const redefined = [
+      { source: `${MOUNT}/demo/redefined`, destination: `${REDEFINED_ORIGIN}${MOUNT}/demo/redefined`, basePath: false as const },
+      { source: `${MOUNT}/demo/redefined/:path*`, destination: `${REDEFINED_ORIGIN}${MOUNT}/demo/redefined/:path*`, basePath: false as const },
+    ]
+    if (isDemo) return { beforeFiles: redefined, afterFiles: [], fallback: [] }
     return [
+      ...redefined,
       { source: "/demo", destination: `${DEMO_ORIGIN}${MOUNT}/demo` },
       { source: "/demo/:path*", destination: `${DEMO_ORIGIN}${MOUNT}/demo/:path*` },
     ]

@@ -1,9 +1,11 @@
 "use client"
 
+import { PageHeader, PAGE_TOOLBAR } from "@/components/page-header"
 import { useStore } from "@/lib/store"
+import { matchPercent } from "@/lib/matching"
 import { cn } from "@/lib/utils"
 import { useMemo, useState } from "react"
-import { BookmarkIcon, EyeIcon, SearchIcon, UsersIcon, XIcon } from "lucide-react"
+import { BookmarkIcon, EyeIcon, SearchIcon, SparklesIcon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { type Role } from "@/lib/options"
 import { useT } from "@/i18n/provider"
@@ -60,6 +62,19 @@ export function PoolBrowser({
     setOnlySaved(false)
   }
   const hasFilters = active.length > 0 || query.trim() !== "" || onlySaved
+  // Recommended: the three best matches for the employer's open jobs (by their best match to any of them)
+  const me = useStore((s) => s.users.find((u) => u.id === s.currentUserId))
+  const allJobs = useStore((s) => s.jobs)
+  const recommended = useMemo(() => {
+    const open = allJobs.filter((j) => j.employerId === me?.id && j.open)
+    if (me?.role !== "EMPLOYER" || !open.length) return []
+    return talents
+      .map((talent) => ({ talent, best: Math.max(...open.map((j) => matchPercent(talent, j))) }))
+      .filter((x) => x.best > 0)
+      .sort((a, b) => b.best - a.best)
+      .slice(0, 3)
+      .map((x) => x.talent)
+  }, [allJobs, me, talents])
   const byId = (id: string | null) => talents.find((t) => t.id === id) ?? null
 
   // In the search row on wide screens, first in the chip row on phones
@@ -78,21 +93,20 @@ export function PoolBrowser({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("pool.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {talents.length === 1 ? t("pool.sharedOne") : t("pool.shared", { count: talents.length })}
-          </p>
-        </div>
-        {!canMessage && (
-          <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">
-            <EyeIcon className="size-4" /> {t("pool.readOnly", { role: t(`roles.${viewer.role}`) })}
-          </div>
-        )}
-      </div>
+      <PageHeader
+        toolbar
+        title={t("pool.title")}
+        subtitle={talents.length === 1 ? t("pool.sharedOne") : t("pool.shared", { count: talents.length })}
+        actions={
+          !canMessage && (
+            <div className="flex items-center gap-2 rounded-lg bg-white/15 px-3 py-2 text-sm">
+              <EyeIcon className="size-4" /> {t("pool.readOnly", { role: t(`roles.${viewer.role}`) })}
+            </div>
+          )
+        }
+      />
 
-      <div className="z-30 -mx-4 space-y-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:sticky lg:top-14 lg:-mx-8 lg:px-8">
+      <div className={cn("z-30 space-y-3 lg:sticky lg:top-14", PAGE_TOOLBAR)}>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full sm:w-80">
             <SearchIcon className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -103,7 +117,7 @@ export function PoolBrowser({
               className="h-8 ps-8"
             />
           </div>
-          <div className="ms-auto hidden items-center gap-2 text-sm sm:flex">
+          <div className="hidden items-center gap-2 text-sm sm:flex">
             <span className="text-muted-foreground">{t("common.sort")}</span>
             {sortSelect}
           </div>
@@ -118,7 +132,7 @@ export function PoolBrowser({
             onClick={() => setOnlySaved((v) => !v)}
             className={cn(
               "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm transition",
-              onlySaved ? "border-primary/40 bg-brand-soft text-foreground" : "hover:bg-muted"
+              onlySaved ? "border-primary/40 bg-brand-soft text-foreground" : "bg-white hover:bg-muted"
             )}
           >
             <BookmarkIcon className={cn("size-3.5", onlySaved && "fill-current text-primary")} /> {t("common.savedForLater")}
@@ -154,6 +168,23 @@ export function PoolBrowser({
         )}
       </div>
 
+      {/* Hidden while searching or filtering, so the list below is what they asked for */}
+      {recommended.length > 0 && !hasFilters && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+              <SparklesIcon className="size-4 text-primary" /> {t("pool.recommendedTitle")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("pool.recommendedHint")}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {recommended.map((x) => (
+              <TalentCard key={x.id} talent={x} canMessage={canMessage} onOpen={() => setProfileId(x.id)} onMessage={() => setMessageId(x.id)} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <UsersIcon className="size-4" />
         <span>
@@ -171,7 +202,7 @@ export function PoolBrowser({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {results.map((t) => (
             <TalentCard
               key={t.id}

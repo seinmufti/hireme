@@ -167,6 +167,7 @@ export type Job = {
   salary: Salary | null // optional; null when the employer didn't give one
   languages?: string[] // languages the job needs (LANGUAGES values); missing on jobs posted before this existed
   education?: { level: string; field: string } // the lowest EDUCATION level needed, and the field of study ("" for any)
+  moreEducation?: { level: string; field: string }[] // other educations the job also accepts
   certifications?: string[] // licenses and certificates the job asks for (optional)
   requirements?: JobRequirements // who the job is for (each optional)
 }
@@ -174,7 +175,7 @@ export type Job = {
 /** Who a job is for, like a job seeker's details: "" or null where it doesn't matter */
 export type JobRequirements = { gender: string; ageMin: number | null; ageMax: number | null; experienceYears: number | null }
 
-export type JobInput = Pick<Job, "title" | "category" | "skills" | "contractType" | "location" | "description" | "deadline" | "salary" | "languages" | "education" | "certifications" | "requirements">
+export type JobInput = Pick<Job, "title" | "category" | "skills" | "contractType" | "location" | "description" | "deadline" | "salary" | "languages" | "education" | "moreEducation" | "certifications" | "requirements">
 
 // "A new job matches your profile", sent to job seekers when an employer posts a job
 export type Notification = {

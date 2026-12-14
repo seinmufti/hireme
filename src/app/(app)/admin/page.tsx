@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader, PAGE_TOOLBAR } from "@/components/page-header"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -59,11 +60,12 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Accounts</h1>
-          <p className="text-sm text-muted-foreground">{accounts.length} accounts{waiting > 0 && ` · ${waiting} waiting for approval`} · approve employers, give the recruiter role and Premium here</p>
-        </div>
+      <PageHeader
+        toolbar
+        title="Accounts"
+        subtitle={<>{accounts.length} accounts{waiting > 0 && ` · ${waiting} waiting for approval`} · approve employers, give the recruiter role and Premium here</>}
+      />
+      <div className={PAGE_TOOLBAR}>
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email or company" className="h-9 w-full sm:w-72" />
       </div>
       <ul className="divide-y rounded-xl border bg-card">

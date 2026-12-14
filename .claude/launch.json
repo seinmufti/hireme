@@ -32,6 +32,20 @@
         "dev:demo"
       ],
       "port": 3002
+    },
+    {
+      "name": "hireme-redefined",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "redefined",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3004"
+      ],
+      "port": 3004
     }
   ]
 }
