@@ -48,7 +48,7 @@ const VISITOR: User = {
 }
 
 type Row = Record<string, unknown> & { id: string; data: Record<string, unknown> }
-type Key = "talents" | "jobs" | "applications" | "conversations" | "messages" | "notifications" | "savedJobs" | "savedTalents" | "follows" | "profileViews"
+type Key = "talents" | "jobs" | "applications" | "conversations" | "messages" | "notifications" | "savedJobs" | "savedTalents" | "follows" | "profileViews" | "reviews"
 
 /** Each synced store list, its table, and the columns the database rules need. In write order (parents first). */
 const TABLES: { key: Key; table: string; rowId: (o: Record<string, unknown>) => string; columns: (o: Record<string, unknown>) => Record<string, unknown> }[] = [
@@ -64,6 +64,8 @@ const TABLES: { key: Key; table: string; rowId: (o: Record<string, unknown>) => 
   { key: "follows", table: "follows", rowId: (o) => `${o.userId}:${o.employerId}`, columns: (o) => ({ user_id: o.userId, employer_id: o.employerId }) },
   // Who opened a job seeker's CV: the viewer writes it, the job seeker reads it
   { key: "profileViews", table: "profile_views", rowId: (o) => o.id as string, columns: (o) => ({ seeker_id: o.seekerId, viewer_id: o.viewerId }) },
+  // Ratings of employers: the job seeker writes theirs, only they and the employer reviewed read it
+  { key: "reviews", table: "employer_reviews", rowId: (o) => o.id as string, columns: (o) => ({ seeker_id: o.seekerId, employer_id: o.employerId }) },
 ]
 
 // True while data from the database goes into the store, so it isn't written back
@@ -154,7 +156,11 @@ function withPrivate(t: Talent, p: CvPrivate): Talent {
 async function loadAll(db: SupabaseClient, userId: string | null) {
   const get = async <T>(table: string) => {
     const { data, error } = await db.from(table).select("*")
-    if (error) throw new Error(`${table}: ${error.message}`)
+    if (error) {
+      // Reviews are newer: until their table is in the database (supabase db push), there are none
+      if (table === "employer_reviews") return [] as T[]
+      throw new Error(`${table}: ${error.message}`)
+    }
     return (data ?? []) as T[]
   }
   const [profiles, privates, cvPrivate, ...rows] = await Promise.all([

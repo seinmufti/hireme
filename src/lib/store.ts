@@ -14,7 +14,7 @@ import { ageFrom, PHONE_PATTERN } from "@/lib/format"
 import { EMPTY_WORK_PREFERENCE, professionFrom, withTalentDefaults, withUserDefaults, type LegacyTalent, type LegacyUser } from "@/lib/normalize"
 import { IS_DEMO } from "@/lib/mode"
 import { AVATAR_COLORS, toJobFunction, type Role } from "@/lib/options"
-import type { Application, Conversation, Degree, Follow, Job, JobInput, Message, Notification, ProfileInput, ProfileView, Result, Saved, Talent, TalentInput, User } from "@/lib/types"
+import type { Application, Conversation, Degree, EmployerReview, Follow, Job, JobInput, Message, Notification, ProfileInput, ProfileView, Result, Saved, Talent, TalentInput, User } from "@/lib/types"
 
 // All app data lives here. It starts as the built-in demo data and every change
 // is saved to this browser's localStorage, so it only affects the current visitor.
@@ -44,6 +44,8 @@ export type Data = {
   follows: Follow[]
   // Who opened each job seeker's CV (see recordProfileView)
   profileViews: ProfileView[]
+  // Job seekers' ratings and reviews of employers (see rateEmployer); only the employer reviewed sees them
+  reviews: EmployerReview[]
   currentUserId: string | null
 }
 
@@ -80,6 +82,10 @@ type Actions = {
   toggleCvSection: (section: string) => void
   toggleSavedTalent: (seekerId: string) => void
   toggleFollow: (employerId: string) => void
+  /** A job seeker rates an employer they've applied to or talked with (1 to 5 stars) and may write a review; again to change it */
+  rateEmployer: (employerId: string, stars: number, text: string) => Result
+  /** A job seeker takes back their rating of an employer */
+  removeReview: (employerId: string) => void
   resetDemo: () => void
   /** Adds the demo companies (with their jobs) and 20 demo job seekers that aren't there yet; returns how many accounts it added. */
   loadDemoData: () => number
@@ -93,7 +99,7 @@ type Actions = {
 const initialData = (): Data => {
   // The real version starts empty; its data comes from the database once signed in (lib/real-sync.ts)
   if (!IS_DEMO) {
-    return { users: [], talents: [], conversations: [], messages: [], jobs: [], notifications: [], applications: [], savedJobs: [], savedTalents: [], follows: [], profileViews: [], currentUserId: null }
+    return { users: [], talents: [], conversations: [], messages: [], jobs: [], notifications: [], applications: [], savedJobs: [], savedTalents: [], follows: [], profileViews: [], reviews: [], currentUserId: null }
   }
   const users = CORE_USERS
   const ids = new Set(users.map((u) => u.id))
@@ -111,6 +117,18 @@ const initialData = (): Data => {
     savedTalents: [],
     follows: [],
     profileViews: [],
+    // A sample review, so the demo employer sees how reviews look
+    reviews: [
+      {
+        id: "u-seeker:u-employer",
+        seekerId: "u-seeker",
+        employerId: "u-employer",
+        stars: 4,
+        text: "Quick replies and a clear interview process. I knew where my application stood at every step.",
+        createdAt: "2026-10-20T10:00:00.000Z",
+        updatedAt: "2026-10-20T10:00:00.000Z",
+      },
+    ],
     currentUserId: null,
   }
 }
@@ -639,6 +657,28 @@ export const useStore = create<Data & Actions>()(
           }))
         },
 
+        rateEmployer: (employerId, stars, text) => {
+          const state = get()
+          const me = state.users.find((u) => u.id === state.currentUserId)
+          if (me?.role !== "SEEKER") return fail("Only job seekers can rate employers.")
+          if (!canReview(state, me.id, employerId)) return fail("You can rate an employer once you've applied to one of their jobs or talked with them.")
+          if (!Number.isInteger(stars) || stars < 1 || stars > 5) return fail("Please choose from 1 to 5 stars.")
+          const body = text.trim()
+          if (body.length > 2000) return fail("Please keep the review under 2,000 characters.")
+          const id = `${me.id}:${employerId}`
+          const before = (state.reviews ?? []).find((r) => r.id === id)
+          const at = now()
+          const review: EmployerReview = { id, seekerId: me.id, employerId, stars, text: body, createdAt: before?.createdAt ?? at, updatedAt: at }
+          set((s) => ({ reviews: [...(s.reviews ?? []).filter((r) => r.id !== id), review] }))
+          return { ok: true }
+        },
+
+        removeReview: (employerId) => {
+          const userId = get().currentUserId
+          if (!userId) return
+          set((s) => ({ reviews: (s.reviews ?? []).filter((r) => r.id !== `${userId}:${employerId}`) }))
+        },
+
         resetDemo: () => replaceAllOnce(() => set(initialData())),
 
         loadDemoData: () => {
@@ -679,7 +719,7 @@ export const useStore = create<Data & Actions>()(
       // The demo saves to this browser; the real version saves nothing here (others' data mustn't stay on a
       // shared computer after signing out): the database is the store (lib/real-sync.ts)
       storage: createJSONStorage(() => (IS_DEMO ? safeStorage : NO_STORAGE)),
-      partialize: ({ users, talents, conversations, messages, jobs, notifications, applications, savedJobs, savedTalents, follows, profileViews, currentUserId }) => ({
+      partialize: ({ users, talents, conversations, messages, jobs, notifications, applications, savedJobs, savedTalents, follows, profileViews, reviews, currentUserId }) => ({
         users,
         talents,
         conversations,
@@ -691,6 +731,7 @@ export const useStore = create<Data & Actions>()(
         savedTalents,
         follows,
         profileViews,
+        reviews,
         currentUserId,
       }),
       // Rehydrated from the client shell, so server and first client render match
@@ -901,6 +942,15 @@ export const unreadCountFor = (s: Data, userId: string) => {
 export const unreadNotificationsFor = (s: Data, userId: string) => s.notifications.filter((n) => n.userId === userId && !n.readAt).length
 
 /** What's wrong with a job posting, or null when it can be posted. */
+/** Whether a job seeker may rate an employer: they've applied to one of the employer's jobs or have a conversation with them. */
+export function canReview(state: Pick<Data, "jobs" | "applications" | "conversations">, seekerId: string, employerId: string) {
+  const theirJobs = new Set(state.jobs.filter((j) => j.employerId === employerId).map((j) => j.id))
+  return (
+    state.applications.some((a) => a.seekerId === seekerId && theirJobs.has(a.jobId)) ||
+    state.conversations.some((c) => c.seekerId === seekerId && c.employerId === employerId)
+  )
+}
+
 export function jobInputProblem(input: JobInput) {
   if (!input.title.trim()) return "Please enter a job title."
   if (!input.category.trim()) return "Please choose a category."

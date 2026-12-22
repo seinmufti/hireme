@@ -1,5 +1,6 @@
 "use client"
 
+import { RateEmployerButton } from "@/components/reviews/employer-reviews"
 import { PageHeader } from "@/components/page-header"
 import { useMemo, useState } from "react"
 import Link from "next/link"
@@ -166,7 +167,8 @@ export function MyApplicationsView() {
                   </div>
 
                   {/* Withdraw at any point until it's decided against them (asks first, in a window); the conversation once the employer wrote */}
-                  {(stage !== "rejected" || thread) && (
+                  {/* And rating the employer (only they see it) */}
+                  {(
                     <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm lg:ps-11">
                       {stage !== "rejected" && (
                         <button type="button" className="text-blue-700 underline underline-offset-4 hover:text-blue-800" onClick={() => setWithdrawing(application.id)}>
@@ -178,6 +180,7 @@ export function MyApplicationsView() {
                           {t("applications.openConversation")}
                         </Link>
                       )}
+                      <RateEmployerButton employerId={job.employerId} company={job.company} />
                     </p>
                   )}
                   </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { EmployerReviewsCard } from "@/components/reviews/employer-reviews"
 import { useState } from "react"
 import { LinkIcon, MailIcon, MapPinIcon, PencilIcon, PhoneIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -67,6 +68,8 @@ function StaffProfile({ user }: { user: User }) {
       </div>
 
       {editing ? <EditForm user={user} onDone={() => setEditing(false)} /> : <ProfileDetails user={user} />}
+      {/* Employers: how job seekers rated them (only they see it) */}
+      {!editing && user.role === "EMPLOYER" && <EmployerReviewsCard employerId={user.id} />}
     </div>
   )
 }

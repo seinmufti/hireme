@@ -1,5 +1,6 @@
 "use client"
 
+import { RateEmployerButton } from "@/components/reviews/employer-reviews"
 import { ON_BANNER, ON_BANNER_QUIET, PageHeader, PAGE_TOOLBAR } from "@/components/page-header"
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
@@ -316,6 +317,7 @@ export function JobBrowser({
                     {following ? <BellRingIcon /> : <BellPlusIcon />} {following ? t("companies.following") : t("companies.follow")}
                   </Button>
                 )}
+                {isSeeker && company && <RateEmployerButton employerId={company.id} company={company.company || company.name} className="text-xs" />}
               </>
             )}
             {active.map(({ def, value }) => (

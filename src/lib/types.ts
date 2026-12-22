@@ -203,6 +203,8 @@ export type Follow = { userId: string; employerId: string; at: string }
 
 /** Someone opening a job seeker's CV (employers; recruiters aren't counted). One per viewer, with their latest visit. */
 export type ProfileView = { id: string; seekerId: string; viewerId: string; at: string }
+/** A job seeker's rating of an employer (1 to 5 stars) and review; only that employer sees it. One per job seeker and employer. */
+export type EmployerReview = { id: string; seekerId: string; employerId: string; stars: number; text: string; createdAt: string; updatedAt: string }
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string }
 
