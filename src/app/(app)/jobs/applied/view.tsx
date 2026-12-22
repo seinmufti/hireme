@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useI18n, useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
-import { SEEKER_STAGES, seekerStage, type SeekerStage } from "@/lib/application-stage"
+import { SEEKER_STAGES, STAGE_BG, seekerStage, type SeekerStage } from "@/lib/application-stage"
 import { takesApplications } from "@/lib/jobs"
 import { useStore } from "@/lib/store"
 import { useRoleGuard } from "@/lib/use-role-guard"
@@ -108,7 +108,8 @@ export function MyApplicationsView() {
         </div>
       ) : (
         <>
-          {/* The summary: in all, then at each stage. A tile shows just those below; picking it again shows all */}
+          {/* The summary: in all, then at each stage. A tile shows just those below; picking it again shows all.
+              Each stage in its own colour (see TILE); the picked one has a ring around it, empty ones are paler */}
           <div className="grid grid-cols-4 gap-2 lg:grid-cols-8">
             {[null, ...SEEKER_STAGES].map((stage) => {
               const count = stage ? applications.filter((x) => x.stage === stage).length : applications.length
@@ -120,13 +121,14 @@ export function MyApplicationsView() {
                   onClick={() => setOnly(picked || !stage ? null : stage)}
                   aria-pressed={picked}
                   className={cn(
-                    "rounded-xl border bg-card px-2 py-2 text-start transition-colors hover:border-foreground/30 sm:px-3 sm:py-2.5",
-                    picked && "border-primary ring-1 ring-primary",
-                    count === 0 && stage && "text-muted-foreground"
+                    "rounded-xl px-2 py-2 text-start shadow-sm transition hover:brightness-95 sm:px-3 sm:py-2.5",
+                    TILE[stage ?? "total"],
+                    picked && "ring-2 ring-foreground/70 ring-offset-2",
+                    count === 0 && stage && "opacity-60"
                   )}
                 >
-                  <span className="block text-[11px] leading-tight break-words text-muted-foreground sm:text-xs">{stage ? t(`applications.stages.${stage}`) : t("applications.total")}</span>
-                  <span className={cn("text-xl font-semibold tabular-nums", stage === "accepted" && count > 0 && "text-emerald-700", stage === "rejected" && count > 0 && "text-red-600")}>
+                  <span className="block text-[11px] leading-tight break-words opacity-80 sm:text-xs">{stage ? t(`applications.stages.${stage}`) : t("applications.total")}</span>
+                  <span className="text-xl font-semibold tabular-nums">
                     {count}
                   </span>
                 </button>
@@ -166,23 +168,6 @@ export function MyApplicationsView() {
                     </div>
                   </div>
 
-                  {/* Withdraw at any point until it's decided against them (asks first, in a window); the conversation once the employer wrote */}
-                  {/* And rating the employer (only they see it) */}
-                  {(
-                    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm lg:ps-11">
-                      {stage !== "rejected" && (
-                        <button type="button" className="text-blue-700 underline underline-offset-4 hover:text-blue-800" onClick={() => setWithdrawing(application.id)}>
-                          {t("applications.withdrawShort")}
-                        </button>
-                      )}
-                      {thread && (
-                        <Link href={`/inbox/${thread.id}`} className="text-blue-700 underline underline-offset-4 hover:text-blue-800">
-                          {t("applications.openConversation")}
-                        </Link>
-                      )}
-                      <RateEmployerButton employerId={job.employerId} company={job.company} />
-                    </p>
-                  )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <ApplicationProgress stage={stage} application={application} thread={thread} className="mt-0" />
@@ -196,6 +181,22 @@ export function MyApplicationsView() {
                       <p className="mt-0.5 whitespace-pre-line">{application.rejectionReason}</p>
                     </div>
                   )}
+
+                  {/* At the bottom, spread out: Withdraw at any point until it's decided against them (asks first, in a
+                      window), the conversation once the employer wrote, and rating the employer (only they see it) */}
+                  <p className="mt-4 flex flex-wrap items-center justify-evenly gap-x-4 gap-y-2 border-t pt-3 text-sm">
+                    {stage !== "rejected" && (
+                      <button type="button" className="text-blue-700 underline underline-offset-4 hover:text-blue-800" onClick={() => setWithdrawing(application.id)}>
+                        {t("applications.withdrawShort")}
+                      </button>
+                    )}
+                    {thread && (
+                      <Link href={`/inbox/${thread.id}`} className="text-blue-700 underline underline-offset-4 hover:text-blue-800">
+                        {t("applications.openConversation")}
+                      </Link>
+                    )}
+                    <RateEmployerButton employerId={job.employerId} company={job.company} />
+                  </p>
                 </li>
               ))}
             </ul>
@@ -347,4 +348,10 @@ export function MyApplicationsView() {
     </div>
     </div>
   )
+}
+
+/** The summary tiles' colours: in all, then each stage */
+const TILE: Record<string, string> = {
+  total: "bg-gray-700 text-white",
+  ...Object.fromEntries(Object.entries(STAGE_BG).map(([stage, bg]) => [stage, `${bg} text-white`])),
 }

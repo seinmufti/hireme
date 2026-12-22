@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useT } from "@/i18n/provider"
-import { BACKEND_READY, BASE_PATH, GOOGLE_SIGN_IN } from "@/lib/mode"
+import { BACKEND_READY, BASE_PATH, GOOGLE_SIGN_IN, emailLink } from "@/lib/mode"
 import { homeFor } from "@/lib/options"
 import { startRealSync, useBackend } from "@/lib/real-sync"
 import { useCurrentUser } from "@/lib/store"
@@ -23,8 +23,6 @@ type Mode = "signIn" | "signUp" | "forgot"
 
 /** Where Google sends people back to. */
 const callback = (next = "/login") => `${window.location.origin}${BASE_PATH}/auth/callback?next=${encodeURIComponent(next)}`
-/** Where the links in HireMe's emails go (confirm your account, reset your password): the email adds its token. */
-const emailLink = (next = "/login") => `${window.location.origin}${BASE_PATH}/auth/confirm?next=${encodeURIComponent(next)}`
 
 /** Real version: sign in, create an account (job seeker or employer), forgot password, or Google. */
 export function RealLoginView() {

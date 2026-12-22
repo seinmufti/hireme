@@ -148,7 +148,7 @@ export function useStoredFile(id: string | null | undefined) {
   }, [])
 
   useEffect(() => {
-    if (!id) return
+    if (!id || id.startsWith("static:")) return
     let url = ""
     let cancelled = false
     getFile(id)
@@ -165,6 +165,11 @@ export function useStoredFile(id: string | null | undefined) {
     }
   }, [id, version])
 
+  // A picture that comes with the app (the demo companies' logos): shown from its address
+  if (id?.startsWith("static:")) {
+    const path = id.slice("static:".length)
+    return { id, file: { id, name: path.split("/").pop() ?? "", type: "image/svg+xml", blob: new Blob(), createdAt: "" }, url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}` }
+  }
   return id && state?.id === id ? state : null
 }
 

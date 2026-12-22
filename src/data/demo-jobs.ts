@@ -4,13 +4,21 @@ import type { Application, Job, JobLocation, Notification, Salary, User } from "
 
 const CREATED = "2026-10-01T09:00:00.000Z"
 
+// Some of the companies have a logo (pictures in public/demo-logos); the others show their initials
+const LOGOS = ["nawroz", "tigris", "gulf", "korek", "babylon", "rotana", "falcon", "sardam", "ishtar", "legal", "mesopotamia"]
+/** A demo company's logo: a picture that comes with the app, not one uploaded to this browser (see useStoredFile) */
+export const demoLogoId = (id: string) => {
+  const key = id.replace("u-employer-", "")
+  return LOGOS.includes(key) ? `static:/demo-logos/${key}.svg` : ""
+}
+
 const employer = (id: string, name: string, title: string, company: string, color: string, city: string, phone: string, email: string, bio: string): User => ({
   id,
   name,
   role: "EMPLOYER",
   title,
   company,
-  photoId: "",
+  photoId: demoLogoId(id),
   country: "IQ",
   address: "",
   avatarColor: color,
@@ -98,8 +106,8 @@ const job = (
   createdAt: at(day),
   updatedAt: at(day),
   open: true,
-  // A month to apply
-  deadline: new Date(Date.parse(at(day)) + 30 * 86_400_000).toISOString().slice(0, 10),
+  // A month or so to apply from today, so the sample jobs are always open (never past their last day)
+  deadline: new Date(Date.now() + (30 + (day % 7)) * 86_400_000).toISOString().slice(0, 10),
   salary: DEMO_SALARIES[id] ?? null,
   languages: location.remote || location.international
     ? ["English"]

@@ -51,7 +51,7 @@ export function MyJobsView() {
     <div className="space-y-6">
       <PageHeader
         // The company's logo, set from Profile
-        leading={<CompanyLogo employerId={viewer.id} size={64} className="rounded-xl border-white/30 ring-2 ring-white/30" />}
+        leading={<CompanyLogo employerId={viewer.id} size={64} className="rounded-xl ring-2 ring-white" />}
         title={t("jobs.myPosts")}
         subtitle={
           <>

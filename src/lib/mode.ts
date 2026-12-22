@@ -15,3 +15,13 @@ export const GOOGLE_SIGN_IN = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "1"
 
 /** Where the app lives: "" or "/demo" locally; "/hireme" or "/hireme/demo" deployed. */
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
+
+/**
+ * The official site. Links in HireMe's emails (confirm your account, reset your password, confirm a new email)
+ * always go here, even when the email was asked for from a local copy, so they work for everyone.
+ * NEXT_PUBLIC_SITE_URL can point them elsewhere (e.g. a local test of the email flow).
+ */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://nordlyssolutions.com/hireme").replace(/\/$/, "")
+
+/** Where an email link goes: the official site's /auth/confirm, which signs the person in and opens `next`. */
+export const emailLink = (next = "/login") => `${SITE_URL}/auth/confirm?next=${encodeURIComponent(next)}`

@@ -4,9 +4,9 @@ import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import { CORE_TALENTS, CORE_USERS, DEMO_CONVERSATIONS, DEMO_MESSAGES, DEMO_TALENTS, DEMO_USERS, EMPLOYER_USERS } from "@/data/demo"
 import { demoActivity, withNewerCvParts } from "@/data/demo-activity"
-import { DEMO_APPLICATIONS, DEMO_JOBS, DEMO_NOTIFICATIONS, DEMO_SALARIES } from "@/data/demo-jobs"
+import { DEMO_APPLICATIONS, DEMO_EMPLOYER_USERS, DEMO_JOBS, DEMO_NOTIFICATIONS, DEMO_SALARIES } from "@/data/demo-jobs"
 import { findContactDetail } from "@/lib/contact-guard"
-import { takesApplications, today } from "@/lib/jobs"
+import { deadlinePassed, takesApplications, today } from "@/lib/jobs"
 import { matchJob } from "@/lib/matching"
 import { rememberLogin } from "@/lib/recent-accounts"
 import { replaceAllOnce, safeStorage, setOnRestored } from "@/lib/safe-storage"
@@ -719,6 +719,11 @@ export const useStore = create<Data & Actions>()(
       // The demo saves to this browser; the real version saves nothing here (others' data mustn't stay on a
       // shared computer after signing out): the database is the store (lib/real-sync.ts)
       storage: createJSONStorage(() => (IS_DEMO ? safeStorage : NO_STORAGE)),
+      // The sample jobs stay open: once one's last day has passed (and its employer hasn't changed it), it gets a new one
+      merge: (persisted, current) => {
+        const data = { ...current, ...(persisted as Partial<Data>) }
+        return { ...data, jobs: withOpenDemoJobs(data.jobs ?? []), users: withDemoLogos(data.users ?? []) }
+      },
       partialize: ({ users, talents, conversations, messages, jobs, notifications, applications, savedJobs, savedTalents, follows, profileViews, reviews, currentUserId }) => ({
         users,
         talents,
@@ -745,6 +750,22 @@ export const useStore = create<Data & Actions>()(
  * turned into dates, so jobs start with blank dates (the demo jobs get theirs), and their profile
  * section asks for them. Works on data of any version, so it also finishes older upgrades.
  */
+/** Sample jobs whose last day has passed get a new one (a month or so from today), unless their employer edited them. */
+function withOpenDemoJobs(jobs: Job[]): Job[] {
+  return jobs.map((j) => {
+    const demo = DEMO_JOBS.find((d) => d.id === j.id)
+    return demo && j.updatedAt === demo.updatedAt && deadlinePassed(j) ? { ...j, deadline: demo.deadline } : j
+  })
+}
+
+/** Demo companies with a logo get it, unless they've put in their own picture. */
+function withDemoLogos(users: User[]): User[] {
+  return users.map((u) => {
+    const logo = !u.photoId && DEMO_EMPLOYER_USERS.find((d) => d.id === u.id)?.photoId
+    return logo ? { ...u, photoId: logo } : u
+  })
+}
+
 function withJobDates(data: Data): Data {
   const demo = DEMO_TALENTS.flatMap((t) => t.experiences)
   return {

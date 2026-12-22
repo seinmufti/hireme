@@ -104,7 +104,7 @@ export function AboutUs() {
 /**
  * HireMe's social pages. TODO: the real addresses; until then each link is "#" (the icons show, but go nowhere).
  */
-const SOCIALS: { name: string; href: string; path: string }[] = [
+export const SOCIALS: { name: string; href: string; path: string }[] = [
   {
     name: "LinkedIn",
     href: "#",

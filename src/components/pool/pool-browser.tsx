@@ -99,7 +99,7 @@ export function PoolBrowser({
         subtitle={talents.length === 1 ? t("pool.sharedOne") : t("pool.shared", { count: talents.length })}
         actions={
           !canMessage && (
-            <div className="flex items-center gap-2 rounded-lg bg-white/15 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 rounded-lg bg-white/60 px-3 py-2 text-sm">
               <EyeIcon className="size-4" /> {t("pool.readOnly", { role: t(`roles.${viewer.role}`) })}
             </div>
           )

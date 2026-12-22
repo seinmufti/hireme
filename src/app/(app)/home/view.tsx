@@ -1,5 +1,6 @@
 "use client"
 
+import { Logo } from "@/components/logo"
 import { useMemo } from "react"
 import Link from "next/link"
 import { ArrowRightIcon } from "lucide-react"
@@ -48,11 +49,15 @@ export function HomeView() {
   return (
     <div className="space-y-8">
       {/* The heading, the tagline and a search by where and which contract (opens Jobs) */}
-      <section className="rounded-2xl border bg-card px-5 py-7 sm:px-8 sm:py-10">
-        <div className="space-y-4">
+      <section className="relative overflow-hidden rounded-2xl border border-primary/30 bg-primary/30 px-4 py-5 sm:px-6 sm:py-6">
+        {/* The HireMe logo, large and faded (30%, like the colour), behind the search on the right */}
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 -end-6 flex items-center select-none">
+          <Logo size={260} className="h-[150%] w-auto max-w-none opacity-30" />
+        </span>
+        <div className="relative space-y-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("nav.jobs")}</h1>
-            <p className="text-muted-foreground">{t("home.tagline")}</p>
+            <p className="text-foreground">{t("home.tagline")}</p>
           </div>
           <div className="max-w-4xl">
             <HomeSearch />

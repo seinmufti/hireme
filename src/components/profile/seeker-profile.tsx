@@ -174,37 +174,32 @@ export function SeekerProfile({ user, embedded = false }: { user: User; embedded
           )}
         </div>
       </div>
-      {/* Messages, then whether employers can see the CV */}
-      <div className="flex items-start gap-2">
-        <MessagesButton userId={user.id} />
-        <div className="min-w-0 flex-1">
-          <PoolStatus user={user} talent={talent} />
-        </div>
-      </div>
+      {/* Whether employers can see the CV */}
+      <PoolStatus user={user} talent={talent} />
     </>
   )
   const viewers = useProfileViewers(user.id)
   const [viewersOpen, setViewersOpen] = useState(false)
   // CV strength: the next thing to add opens the form there
-  const strength = <CvStrengthBar user={user} talent={talent} skipPhoto />
-  // Phones and tablets: the actions as buttons right under the name (as on LinkedIn's profile): the CV, Edit, who
-  // viewed it and the settings. Wide screens have the Actions card beside the CV instead.
+  const strength = <CvStrengthBar user={user} talent={talent} />
+  // The actions as buttons right under the name (as on LinkedIn's profile), in one row: the CV (half of it), then Messages, who viewed it and the settings (and Edit on phones and tablets, under them; wide
+  // screens have it at the top right), sharing the other half. Phones: the CV on a row of its own, the others under it
   const actions = !editing && (
-    <div className="flex flex-wrap gap-2 lg:hidden">
-      <Link href="/overview?edit=1" className={buttonVariants({ variant: "ghost", className: cn(EDIT_LINK, "h-10 shrink-0 px-3 lg:hidden") })}>
+    <div className="grid grid-cols-6 gap-2">
+      <Link href="/overview?edit=1" className={buttonVariants({ variant: "ghost", className: cn(EDIT_LINK, "order-last col-span-6 h-10 justify-self-start px-3 lg:hidden") })}>
         <PencilIcon /> {t("common.edit")}
       </Link>
-      {/* The CV on a row of its own, so its name fits; Edit, Viewers and Settings under it */}
-      <Link href="/profile/cv" className={buttonVariants({ className: "order-first h-10 w-full" })}>
+      <Link href="/profile/cv" className={cn(buttonVariants(), "order-first col-span-6 h-10 min-w-0 gap-1 px-2 sm:col-span-3")}>
         <FileTextIcon /> <span className="truncate">{t("home.previewCv")}</span>
       </Link>
-      <Button type="button" variant="outline" className="relative size-10 shrink-0 p-0" aria-label={t("home.viewers")} title={t("home.viewers")} onClick={() => setViewersOpen(true)}>
+      <MessagesButton userId={user.id} />
+      <Button type="button" variant="outline" className="relative col-span-2 h-10 p-0 sm:col-span-1" aria-label={t("home.viewers")} title={t("home.viewers")} onClick={() => setViewersOpen(true)}>
         <EyeIcon />
         {viewers.length > 0 && (
           <span className="absolute -top-1.5 -end-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">{viewers.length}</span>
         )}
       </Button>
-      <Link href="/account" aria-label={t("account.title")} title={t("account.title")} className={buttonVariants({ variant: "outline", className: "size-10 shrink-0 p-0" })}>
+      <Link href="/account" aria-label={t("account.title")} title={t("account.title")} className={cn(buttonVariants({ variant: "outline" }), "col-span-2 h-10 p-0 sm:col-span-1")}>
         <SettingsIcon />
       </Link>
       <ViewersDialog seekerId={user.id} open={viewersOpen} onOpenChange={setViewersOpen} />
@@ -217,7 +212,7 @@ export function SeekerProfile({ user, embedded = false }: { user: User; embedded
       <>
         <div className="mx-auto max-w-3xl divide-y rounded-xl border bg-card">
           {/* Name, title and status on the left; CV completeness and strength on the right (stacked on phones) */}
-          <div id="cv-top" className="relative grid grid-cols-1 gap-6 p-6 sm:grid-cols-2 sm:items-center">
+          <div id="cv-top" className="relative grid grid-cols-1 gap-6 p-6 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:items-center">
             {/* Wide screens (phones have the Edit button under the name) */}
             <Button variant="ghost" size="xs" className={cn(EDIT_LINK, "absolute end-3 top-3 hidden lg:inline-flex")} onClick={editTop}>
               <PencilIcon /> {t("common.edit")}
@@ -317,9 +312,9 @@ function MessagesButton({ userId }: { userId: string }) {
       href="/inbox"
       aria-label={t("nav.inbox")}
       title={t("nav.inbox")}
-      className="relative flex size-11 shrink-0 items-center justify-center rounded-xl border bg-card text-muted-foreground transition hover:bg-muted hover:text-foreground"
+      className={cn(buttonVariants({ variant: "outline" }), "relative col-span-2 h-10 p-0 sm:col-span-1")}
     >
-      <MessageCircleIcon className="size-5" />
+      <MessageCircleIcon />
       {unread > 0 && (
         <span className="absolute -top-1.5 -end-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">
           {unread > 9 ? "9+" : unread}

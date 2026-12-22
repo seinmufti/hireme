@@ -17,6 +17,7 @@ import { StoreGate } from "@/components/store-gate"
 import { useI18n } from "@/i18n/provider"
 import { unreadCountFor, useCurrentUser, useStore } from "@/lib/store"
 import { BrandName } from "@/components/brand-name"
+import { confetti } from "@/lib/confetti"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -31,6 +32,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const user = useCurrentUser()
   const unread = useStore((s) => (user && (user.role === "SEEKER" || user.role === "EMPLOYER") ? unreadCountFor(s, user.id) : 0))
   const role = user?.role
+  const homeHref = role ? homeFor(role) : "/login"
 
   const home = { href: "/home", label: t("nav.home"), icon: HomeIcon }
   // The whole CV (view and edit), with stats, notifications and actions around it
@@ -60,7 +62,20 @@ function Shell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 border-b bg-card/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         {/* Follows the language: logo on the left in English, on the right in Arabic and Kurdish */}
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-6 lg:px-8">
-          <Link href={role ? homeFor(role) : "/login"} title={t("nav.home")} className="flex shrink-0 items-center gap-2.5">
+          {/* The logo: the home page, with confetti in its colours falling over it (about 2 seconds) */}
+          <Link
+            href={homeHref}
+            title={t("nav.home")}
+            className="flex shrink-0 items-center gap-2.5"
+            onClick={(e) => {
+              // Opening it in a new tab works as usual
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+              // The home page opens right away (the link does it) while the confetti falls over it; already home: back to its top
+              const box = e.currentTarget.querySelector("img")?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect()
+              confetti(box.left + box.width / 2, box.top + box.height / 2)
+              if (window.location.pathname.endsWith(homeHref)) window.scrollTo({ top: 0, behavior: "smooth" })
+            }}
+          >
             <Logo size={32} />
             <BrandName className="text-lg font-semibold tracking-tight" />
           </Link>

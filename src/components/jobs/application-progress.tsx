@@ -2,7 +2,7 @@
 
 import { CheckIcon, XIcon } from "lucide-react"
 import { useI18n, useT } from "@/i18n/provider"
-import type { SeekerStage } from "@/lib/application-stage"
+import { STAGE_BG, STAGE_BORDER, type SeekerStage } from "@/lib/application-stage"
 import type { Application, Conversation } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -27,8 +27,9 @@ function stepDates(application: Application, thread: Conversation | undefined): 
 }
 
 /**
- * The steps from applied to accepted, each with the date it happened: done ones filled, the current one
- * ringed, the rest grey. A rejected application ends in a red cross after the last step it reached.
+ * The steps from applied to accepted, each with the date it happened: done ones filled in their stage's colour
+ * (as on the My applications tiles), the current one ringed in it, the rest grey; the line to a step reached is in
+ * that step's colour. A rejected application ends in a red cross after the last step it reached.
  */
 export function ApplicationProgress({
   stage,
@@ -66,12 +67,12 @@ export function ApplicationProgress({
             <li key={step} className="relative flex flex-1 flex-col items-center text-center">
               {/* The line to the next step */}
               {i < steps.length - 1 && (
-                <span className={cn("absolute start-1/2 top-2.5 h-0.5 w-full", i < reached ? "bg-emerald-500" : "bg-border")} aria-hidden />
+                <span className={cn("absolute start-1/2 top-2.5 h-0.5 w-full", i < reached ? STAGE_BG[steps[i + 1]] : "bg-border")} aria-hidden />
               )}
               <span
                 className={cn(
                   "relative flex size-5 items-center justify-center rounded-full",
-                  isRejected ? "bg-red-500 text-white" : done ? "bg-emerald-500 text-white" : current ? "border-2 border-primary bg-card" : "border-2 border-border bg-card"
+                  isRejected ? cn(STAGE_BG.rejected, "text-white") : done ? cn(STAGE_BG[step], "text-white") : current ? cn("border-2 bg-card", STAGE_BORDER[step]) : "border-2 border-border bg-card"
                 )}
               >
                 {isRejected ? <XIcon className="size-3" /> : done ? <CheckIcon className="size-3" /> : null}

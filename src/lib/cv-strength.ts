@@ -43,6 +43,8 @@ type Check<K> = { key: K; target: CvTarget; done: boolean }
 
 const score = <K>(checks: Check<K>[], skip: K[]) => ({
   percent: Math.round((checks.filter((c) => c.done).length / checks.length) * 100),
+  done: checks.filter((c) => c.done).length,
+  total: checks.length,
   // `skip`: not suggested here (they still count), e.g. the photo, which has its own pencil on the CV page
   next: checks.find((c) => !c.done && !skip.includes(c.key)) ?? null,
 })
@@ -73,6 +75,13 @@ export function cvCompleteness(user: CvUser, p: TalentInput | null, skip: Comple
     { key: "projects", target: "projects", done: !!p?.projects?.length },
   ]
   return score(checks, skip)
+}
+
+/** One measure of the CV: completeness and strength together, every check counting the same. */
+export function cvScore(user: CvUser, p: TalentInput | null) {
+  const a = cvCompleteness(user, p)
+  const b = cvStrength(user, p)
+  return Math.round(((a.done + b.done) / (a.total + b.total)) * 100)
 }
 
 /** How convincing the CV is: what recruiters look for beyond the fields being filled in. */

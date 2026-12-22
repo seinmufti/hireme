@@ -8,14 +8,13 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useT } from "@/i18n/provider"
-import { BASE_PATH, IS_DEMO } from "@/lib/mode"
+import { IS_DEMO, emailLink } from "@/lib/mode"
 import { useStore } from "@/lib/store"
 import { supabase } from "@/lib/supabase/client"
 import { useRoleGuard } from "@/lib/use-role-guard"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // The confirmation links in the email-change emails go through HireMe's own address, then back here
-const emailLink = (next: string) => `${window.location.origin}${BASE_PATH}/auth/confirm?next=${encodeURIComponent(next)}`
 
 // The sign-in details of the account: the email it signs in with and the password. (The email and phone
 // shown on the CV are edited with the CV, and can differ.) The demo has no sign-in, so there the email is

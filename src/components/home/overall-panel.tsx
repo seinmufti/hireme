@@ -27,8 +27,8 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
   const education = talent ? highestDegreeLabel(talent.degrees) : ""
 
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <h2 className="mb-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("home.overall")}</h2>
+    <section className="rounded-xl bg-primary p-5 text-primary-foreground shadow-sm">
+      <h2 className="mb-4 text-xs font-semibold tracking-wide text-white/80 uppercase">{t("home.overall")}</h2>
       <dl className="space-y-5 text-sm">
         <Stat icon={BriefcaseIcon} label={t("home.totalExperience")}>
           {months ? (
@@ -40,7 +40,7 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
                   {byField.map(([field, m]) => (
                     <li key={field} className="leading-snug">
                       <p className="font-medium">{field}</p>
-                      <p className="text-xs text-muted-foreground tabular-nums">{span(m)}</p>
+                      <p className="text-xs text-white/75 tabular-nums">{span(m)}</p>
                     </li>
                   ))}
                 </ul>
@@ -88,7 +88,7 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
 function Stat({ icon: Icon, label, children }: { icon: typeof BriefcaseIcon; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+      <dt className="mb-1 flex items-center gap-1.5 text-xs text-white/75">
         <Icon className="size-3.5" />
         {label}
       </dt>
@@ -99,7 +99,7 @@ function Stat({ icon: Icon, label, children }: { icon: typeof BriefcaseIcon; lab
 
 /** Something not filled in yet: opens the CV form where it goes. */
 const Missing = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <Link href={href} className="text-primary hover:underline">
+  <Link href={href} className="text-white underline underline-offset-4 hover:text-white/85">
     {children}
   </Link>
 )
