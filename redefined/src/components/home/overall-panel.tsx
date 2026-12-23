@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { BriefcaseIcon, GraduationCapIcon, LanguagesIcon, MapPinIcon } from "lucide-react"
+import { Flag } from "@/components/cv/photo"
 import { useI18n } from "@/i18n/provider"
-import { highestEducation, jobMonths, totalMonths } from "@/lib/format"
-import { countryName, editCvAt, flagOf, type HomeTalent, type HomeUser } from "./home-data"
+import { highestDegreeLabel, jobMonths, totalMonths } from "@/lib/format"
+import { countryName, editCvAt, type HomeTalent, type HomeUser } from "./home-data"
 
 /** Left sidebar: the job seeker's totals at a glance. */
 export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTalent | null }) {
@@ -24,10 +25,10 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
     .sort((a, b) => b[1] - a[1])
   const languages = talent?.languages.filter((l) => l.language) ?? []
   const country = user.country || (user.city ? "IQ" : "")
-  const education = talent ? highestEducation(talent.degrees) : ""
+  const education = talent ? highestDegreeLabel(talent.degrees) : ""
 
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="rounded-3xl border border-border/60 bg-card p-5">
       <h2 className="mb-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("home.overall")}</h2>
       <dl className="space-y-5 text-sm">
         <Stat icon={BriefcaseIcon} label={t("home.totalExperience")}>
@@ -69,7 +70,7 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
         <Stat icon={MapPinIcon} label={t("home.location")}>
           {user.city || country ? (
             <span className="font-medium">
-              {country && <span className="me-1.5">{flagOf(country)}</span>}
+              {country && <Flag code={country} className="me-1.5 inline-block" />}
               {[user.city, country && countryName(country, locale)].filter(Boolean).join(", ")}
             </span>
           ) : (

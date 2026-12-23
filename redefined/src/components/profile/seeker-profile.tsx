@@ -930,11 +930,8 @@ function PortfolioForm({
         <div className="flex justify-center">{importButton}</div>
         <CvStrengthBar user={contact} talent={portfolio} />
       </div>
-      {/* Phones and tablets: Categories (to reorder sections and add more) at the top of the form, as wide
-          screens have it beside the form */}
-      <div className="lg:hidden">
-        <CvContents />
-      </div>
+      {/* The CV's sections at the top of the form: jump to one, put them in order, add more */}
+      <CvContents />
       {orderSections(Object.keys(formSections), portfolio.sectionOrder).map((id) => (
         <Fragment key={id}>{formSections[id]}</Fragment>
       ))}
@@ -1126,7 +1123,7 @@ export function CvContents({ floating }: { floating?: boolean }) {
   return (
     <nav
       aria-label={t("seeker.contents")}
-      className={floating ? "fixed top-28 hidden w-48 min-[1200px]:block" : "rounded-xl border bg-card py-4 pe-3 ps-2"}
+      className={floating ? "fixed top-28 hidden w-48 min-[1200px]:block" : "rounded-3xl border border-border/60 bg-card py-5 pe-4 ps-3"}
       style={floating ? { insetInlineStart: "calc(50% - 24rem - 13.5rem)" } : undefined}
     >
       <div className="mb-2 flex items-center justify-between gap-2 px-3">

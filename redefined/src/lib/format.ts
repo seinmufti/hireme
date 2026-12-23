@@ -94,3 +94,12 @@ export function projectDuration(p: { start: string; end: string }) {
   const months = jobMonths({ start: p.start, end: p.end, current: !!p.start && !p.end })
   return months > 0 ? formatDuration(months) : ""
 }
+
+/** The highest degree with what it is in, e.g. "Bachelor's in Computer Science"; just the level when the field isn't known */
+export function highestDegreeLabel(degrees: Degree[]) {
+  const level = highestEducation(degrees)
+  if (!level) return ""
+  const d = degrees.find((x) => x.level === level && (x.field || x.name).trim()) ?? degrees.find((x) => x.level === level)
+  const subject = d?.field.trim() || d?.name.trim()
+  return subject ? `${level} in ${subject}` : level
+}
