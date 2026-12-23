@@ -2,17 +2,18 @@
 
 import { PageHeader, PAGE_TOOLBAR } from "@/components/page-header"
 import { useEffect, useState } from "react"
-import { ShieldCheckIcon, ShieldIcon } from "lucide-react"
+import { PlusIcon, ShieldCheckIcon, ShieldIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { ADMIN_PERMISSIONS, PERMISSION_LABELS, type AdminPermission } from "@/lib/admin-permissions"
 import { IS_DEMO } from "@/lib/mode"
 
-// Real version, the admin page: every account and its role. Giving someone the recruiter role, approving
+// Real version, the admin page: every account and its role. Creating recruiter accounts (nobody can sign up as one), approving
 // employers (before that they can't see the Pool or post jobs), giving job seekers Premium and giving co-admins
 // their permissions happen here. Owners (ADMIN_EMAILS) may do everything; co-admins what they were given.
 // (Not translated: it's for HireMe's own staff.)
@@ -31,12 +32,19 @@ type Account = {
 }
 type Me = { id: string; owner: boolean; permissions: AdminPermission[] }
 
+const GROUPS = { all: "All", seekers: "Job seekers", employers: "Employers", recruiters: "Recruiters", admins: "Admins" }
+type Group = keyof typeof GROUPS
+const inGroup = (a: Account, g: Group) =>
+  g === "all" || (g === "admins" ? a.owner || a.adminPermissions.length > 0 : a.role === { seekers: "SEEKER", employers: "EMPLOYER", recruiters: "RECRUITER" }[g])
+
 export default function AdminPage() {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [me, setMe] = useState<Me | null>(null)
   const [error, setError] = useState("")
   const [query, setQuery] = useState("")
+  const [group, setGroup] = useState<Group>("all")
   const [editing, setEditing] = useState<Account | null>(null)
+  const [creating, setCreating] = useState(false)
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
 
   useEffect(() => {
@@ -51,11 +59,12 @@ export default function AdminPage() {
       .catch((e) => setError(e.message || "Couldn't load the accounts."))
   }, [base])
 
-  const post = async (account: Account, update: object) => {
+  const post = (account: Account, update: object) => send({ userId: account.id, ...update })
+  const send = async (body: object) => {
     const res = await fetch(`${base}/api/admin/users`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: account.id, ...update }),
+      body: JSON.stringify(body),
     })
     const data = await res.json()
     if (!res.ok) {
@@ -68,7 +77,7 @@ export default function AdminPage() {
   const change = async (account: Account, update: { role: string } | { approved: boolean } | { premium: boolean }, done: string) => {
     const data = await post(account, update)
     if (!data) return
-    patch(account.id, "premium" in update ? { premiumUntil: data.premiumUntil ?? null } : { ...update, ...("role" in update && { approved: true }) })
+    patch(account.id, "premium" in update ? { premiumUntil: data.premiumUntil ?? null } : { ...update, ...("role" in update && { approved: data.approved }) })
     toast.success(`${account.name || account.email} ${done}`)
   }
   const savePermissions = async (account: Account, admin: AdminPermission[]) => {
@@ -77,6 +86,13 @@ export default function AdminPage() {
     patch(account.id, { adminPermissions: data.adminPermissions })
     toast.success(data.adminPermissions.length ? `${account.name || account.email} is a co-admin` : `${account.name || account.email} is no longer an admin`)
     return true
+  }
+  const createRecruiter = async (recruiter: { name: string; email: string; password: string }) => {
+    const data = await send({ recruiter })
+    if (!data) return
+    setAccounts((list) => [data.user, ...(list ?? [])])
+    setCreating(false)
+    toast.success(`${recruiter.name} can now sign in as a recruiter`)
   }
   const setRole = (account: Account, role: string) => change(account, { role }, `is now ${role.toLowerCase()}`)
   const approve = (account: Account, approved: boolean) => change(account, { approved }, approved ? "is approved" : "is no longer approved")
@@ -92,9 +108,9 @@ export default function AdminPage() {
   const q = query.trim().toLowerCase()
   // Employers waiting for approval first
   const shown = accounts
-    .filter((a) => !q || `${a.name} ${a.email} ${a.company}`.toLowerCase().includes(q))
+    .filter((a) => inGroup(a, group) && (!q || `${a.name} ${a.email} ${a.company}`.toLowerCase().includes(q)))
     .sort((a, b) => Number(b.role === "EMPLOYER" && !b.approved) - Number(a.role === "EMPLOYER" && !a.approved))
-  const admins = accounts.filter((a) => a.owner || a.adminPermissions.length).length
+  const admins = accounts.filter((a) => inGroup(a, "admins")).length
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -108,7 +124,21 @@ export default function AdminPage() {
         }
       />
       <div className={PAGE_TOOLBAR}>
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email or company" className="h-9 w-full sm:w-72" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email or company" className="h-9 w-full sm:w-72" />
+          {can("recruiters") && (
+            <Button className="h-9 sm:ms-auto" onClick={() => setCreating(true)}>
+              <PlusIcon /> Create recruiter
+            </Button>
+          )}
+          <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Show">
+            {(Object.keys(GROUPS) as Group[]).map((g) => (
+              <Button key={g} size="sm" variant={group === g ? "default" : "outline"} aria-pressed={group === g} onClick={() => setGroup(g)}>
+                {GROUPS[g]} · {accounts.filter((a) => inGroup(a, g)).length}
+              </Button>
+            ))}
+          </div>
+        </div>
       </div>
       <ul className="divide-y rounded-xl border bg-card">
         {shown.map((a) => (
@@ -141,16 +171,17 @@ export default function AdminPage() {
                 {a.approved ? "Approved · undo" : "Approve"}
               </Button>
             )}
-            {can("roles") ? (
+            {/* Recruiter is its own permission: without it, recruiters stay recruiters and nobody becomes one */}
+            {(a.role === "RECRUITER" ? can("recruiters") : can("roles") || can("recruiters")) ? (
               <select
                 value={a.role}
                 onChange={(e) => setRole(a, e.target.value)}
                 className="h-9 rounded-lg border bg-background px-2 text-sm"
                 aria-label={`Role of ${a.name || a.email}`}
               >
-                <option value="SEEKER">Job seeker</option>
-                <option value="EMPLOYER">Employer</option>
-                <option value="RECRUITER">Recruiter</option>
+                {(a.role === "RECRUITER" || can("roles") || a.role === "SEEKER") && <option value="SEEKER">Job seeker</option>}
+                {(a.role === "RECRUITER" || can("roles") || a.role === "EMPLOYER") && <option value="EMPLOYER">Employer</option>}
+                {can("recruiters") && <option value="RECRUITER">Recruiter</option>}
               </select>
             ) : (
               <span className="text-sm text-muted-foreground">{{ SEEKER: "Job seeker", EMPLOYER: "Employer", RECRUITER: "Recruiter" }[a.role] ?? a.role}</span>
@@ -163,7 +194,9 @@ export default function AdminPage() {
             )}
           </li>
         ))}
+        {shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">No accounts here.</li>}
       </ul>
+      {creating && <RecruiterDialog onClose={() => setCreating(false)} onCreate={createRecruiter} />}
       {editing && (
         <PermissionsDialog
           account={editing}
@@ -173,6 +206,60 @@ export default function AdminPage() {
         />
       )}
     </div>
+  )
+}
+
+/** A new recruiter account: the admin sets its email and first password, and passes them on. */
+function RecruiterDialog({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void
+  onCreate: (recruiter: { name: string; email: string; password: string }) => Promise<void>
+}) {
+  const [form, setForm] = useState({ name: "", email: "", password: "" })
+  const [saving, setSaving] = useState(false)
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <form
+          className="contents"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setSaving(true)
+            await onCreate({ ...form, name: form.name.trim(), email: form.email.trim() }).finally(() => setSaving(false))
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Create a recruiter account</DialogTitle>
+            <DialogDescription>
+              They sign in on the normal sign-in page with this email and password. Give them the password yourself: no email is sent. They can change it in Settings.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="recruiter-name">Full name</Label>
+            <Input id="recruiter-name" required autoComplete="off" value={form.name} onChange={set("name")} className="h-10" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="recruiter-email">Email</Label>
+            <Input id="recruiter-email" required type="email" autoComplete="off" value={form.email} onChange={set("email")} className="h-10" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="recruiter-password">Password (at least 8 characters)</Label>
+            <Input id="recruiter-password" required minLength={8} autoComplete="off" value={form.password} onChange={set("password")} className="h-10" />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Create recruiter
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -199,7 +286,8 @@ function PermissionsDialog({
       else next.delete(p)
       // Everything else needs viewing the accounts
       if (on && p !== "view") next.add("view")
-      if (!on && p === "view") next.clear()
+      // (the ones you can't change stay as they are)
+      if (!on && p === "view") return new Set(account.adminPermissions.filter((x) => !mine.includes(x)))
       return next
     })
 
