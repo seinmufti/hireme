@@ -7,6 +7,3 @@ node_modules
 .next-test
 supabase/.temp
 *.tsbuildinfo
-
-# HireMe Redefined is its own deployment
-redefined
