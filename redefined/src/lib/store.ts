@@ -6,14 +6,14 @@ import { CORE_TALENTS, CORE_USERS, DEMO_CONVERSATIONS, DEMO_MESSAGES, DEMO_TALEN
 import { demoActivity, withNewerCvParts } from "@/data/demo-activity"
 import { DEMO_APPLICATIONS, DEMO_JOBS, DEMO_NOTIFICATIONS, DEMO_SALARIES } from "@/data/demo-jobs"
 import { findContactDetail } from "@/lib/contact-guard"
-import { takesApplications, today } from "@/lib/jobs"
+import { HIREME, takesApplications, today } from "@/lib/jobs"
 import { matchJob } from "@/lib/matching"
 import { rememberLogin } from "@/lib/recent-accounts"
 import { replaceAllOnce, safeStorage, setOnRestored } from "@/lib/safe-storage"
 import { ageFrom, PHONE_PATTERN } from "@/lib/format"
 import { EMPTY_WORK_PREFERENCE, professionFrom, withTalentDefaults, withUserDefaults, type LegacyTalent, type LegacyUser } from "@/lib/normalize"
 import { IS_DEMO } from "@/lib/mode"
-import { AVATAR_COLORS, toJobFunction, type Role } from "@/lib/options"
+import { AVATAR_COLORS, postsJobs, toJobFunction, type Role } from "@/lib/options"
 import type { Application, Conversation, Degree, Follow, Job, JobInput, Message, Notification, ProfileInput, ProfileView, Result, Saved, Talent, TalentInput, User } from "@/lib/types"
 
 // All app data lives here. It starts as the built-in demo data and every change
@@ -56,6 +56,8 @@ type Actions = {
   setLoginEmail: (email: string) => void
   sendMessage: (seekerId: string, body: string, jobId?: string) => Result<{ conversationId: string }>
   replyMessage: (conversationId: string, body: string) => Result
+  /** An applicant asks the employer about a job they applied to */
+  askEmployer: (jobId: string, body: string) => Result<{ conversationId: string }>
   markRead: (conversationId: string) => void
   postJob: (input: JobInput) => Result<{ jobId: string; notified: number }>
   updateJob: (jobId: string, input: JobInput) => Result
@@ -164,7 +166,8 @@ export const useStore = create<Data & Actions>()(
         const at = now()
         set((s) => ({
           messages: [...s.messages, { id: newId("m"), conversationId, senderId, body, readAt: null, createdAt: at }],
-          conversations: s.conversations.map((c) => (c.id === conversationId ? { ...c, updatedAt: at } : c)),
+          // Once the employer writes, it's no longer just the applicant's question
+          conversations: s.conversations.map((c) => (c.id === conversationId ? { ...c, updatedAt: at, ...(c.askedBySeeker && c.employerId === senderId && { askedBySeeker: false }) } : c)),
         }))
       }
 
@@ -341,7 +344,7 @@ export const useStore = create<Data & Actions>()(
         sendMessage: (seekerId, body, jobId) => {
           const employer = me()
           const text = body.trim()
-          if (employer?.role !== "EMPLOYER") return fail("Only employers can message job seekers.")
+          if (!employer || !postsJobs(employer.role)) return fail("Only employers and recruiters can message job seekers.")
           if (!text) return fail("Message can't be empty.")
           if (!get().users.some((u) => u.id === seekerId && u.role === "SEEKER")) return fail("Job seeker not found.")
 
@@ -355,6 +358,24 @@ export const useStore = create<Data & Actions>()(
             set((s) => ({ conversations: s.conversations.map((c) => (c.id === id ? { ...c, jobId } : c)) }))
           }
           addMessage(conversation.id, employer.id, text)
+          return { ok: true, conversationId: conversation.id }
+        },
+
+        // An applicant writes first, about a job they applied to
+        askEmployer: (jobId, body) => {
+          const seeker = me()
+          const text = body.trim()
+          const job = get().jobs.find((j) => j.id === jobId)
+          const applied = get().applications.some((a) => a.jobId === jobId && a.seekerId === seeker?.id && !a.withdrawnAt)
+          if (!seeker || !job || !applied) return fail("You can ask about a job once you've applied to it.")
+          if (!text) return fail("Message can't be empty.")
+          let conversation = get().conversations.find((c) => c.employerId === job.employerId && c.seekerId === seeker.id)
+          if (!conversation) {
+            const at = now()
+            conversation = { id: newId("c"), employerId: job.employerId, seekerId: seeker.id, createdAt: at, updatedAt: at, jobId, askedBySeeker: true }
+            set((s) => ({ conversations: [...s.conversations, conversation!] }))
+          }
+          addMessage(conversation.id, seeker.id, text)
           return { ok: true, conversationId: conversation.id }
         },
 
@@ -386,7 +407,7 @@ export const useStore = create<Data & Actions>()(
         // Posting a job notifies every job seeker it matches (see lib/matching.ts)
         postJob: (input) => {
           const employer = me()
-          if (employer?.role !== "EMPLOYER") return fail("Only employers can post jobs.")
+          if (!employer || !postsJobs(employer.role)) return fail("Only employers and recruiters can post jobs.")
           const problem = jobInputProblem(input)
           if (problem) return fail(problem)
           const at = now()
@@ -394,7 +415,8 @@ export const useStore = create<Data & Actions>()(
             ...cleanJob(input),
             id: newId("j"),
             employerId: employer.id,
-            company: employer.company,
+            // Recruiters post as HireMe, with the company's name if they give one
+            ...(employer.role === "RECRUITER" ? { company: input.company?.trim() || HIREME, viaHireMe: true } : { company: employer.company }),
             createdAt: at,
             updatedAt: at,
             open: true,
@@ -417,10 +439,11 @@ export const useStore = create<Data & Actions>()(
 
         updateJob: (jobId, input) => {
           const employer = me()
-          if (!get().jobs.some((j) => j.id === jobId && j.employerId === employer?.id)) return fail("Job not found.")
+          const job = get().jobs.find((j) => j.id === jobId && j.employerId === employer?.id)
+          if (!job) return fail("Job not found.")
           const problem = jobInputProblem(input)
           if (problem) return fail(problem)
-          const patch = { ...cleanJob(input), updatedAt: now() }
+          const patch = { ...cleanJob(input), ...(job.viaHireMe && { company: input.company?.trim() || HIREME }), updatedAt: now() }
           set((s) => ({ jobs: s.jobs.map((j) => (j.id === jobId ? { ...j, ...patch } : j)) }))
           // An edited job can suit job seekers it didn't before
           notifyNewMatches()
@@ -900,28 +923,55 @@ export const unreadCountFor = (s: Data, userId: string) => {
 
 export const unreadNotificationsFor = (s: Data, userId: string) => s.notifications.filter((n) => n.userId === userId && !n.readAt).length
 
-/** What's wrong with a job posting, or null when it can be posted. */
-export function jobInputProblem(input: JobInput) {
-  if (!input.title.trim()) return "Please enter a job title."
-  if (!input.category.trim()) return "Please choose a category."
-  if (!input.contractType) return "Please choose a contract type."
+/** How many job seekers were told about a job: it matched them, or they follow the company (not the employer's own notifications about it). */
+export const notifiedCount = (notifications: Notification[], jobId: string) =>
+  notifications.filter((n) => n.jobId === jobId && (!n.kind || n.kind === "match" || n.kind === "follow")).length
+
+/** Every field of a job posting that's missing or wrong, with why (a jobs.errors text). */
+export type JobField = "company" | "title" | "category" | "contractType" | "where" | "description" | "age" | "experience" | "deadline" | "salary"
+const JOB_ERRORS = {
+  title: "Please enter a job title.",
+  category: "Please choose a category.",
+  contractType: "Please choose a contract type.",
+  where: "Please choose where the job is.",
+  city: "Please choose the city the job is in.",
+  ageBounds: "Please enter an age between 16 and 80.",
+  ageOrder: "The lowest age can't be more than the highest.",
+  experience: "Please enter the years of experience as a number up to 50.",
+  description: "Please describe the job.",
+  deadline: "Please choose the last day to apply.",
+  deadlinePast: "The last day to apply can't be in the past.",
+  salary: "Please enter the salary as a number.",
+  salaryOrder: "The lowest salary can't be more than the highest.",
+}
+export type JobError = keyof typeof JOB_ERRORS | "company"
+export function jobInputErrors(input: JobInput) {
+  const errors: Partial<Record<JobField, keyof typeof JOB_ERRORS>> = {}
+  if (!input.title.trim()) errors.title = "title"
+  if (!input.category.trim()) errors.category = "category"
+  if (!input.contractType) errors.contractType = "contractType"
   const l = input.location
-  if (!l.remote && !l.international && !l.iraqCity) return "Please choose the city the job is in."
-  if (!input.education?.level) return "Please choose the education needed."
+  if (!l.remote && !l.international && !l.iraqCity) errors.where = "city"
+  if (!input.description.trim()) errors.description = "description"
   const req = input.requirements
   if (req) {
     const ages = [req.ageMin, req.ageMax].filter((n): n is number => n !== null)
-    if (ages.some((n) => n < 16 || n > 80)) return "Please enter an age between 16 and 80."
-    if (req.ageMin !== null && req.ageMax !== null && req.ageMin > req.ageMax) return "The lowest age can't be more than the highest."
-    if (req.experienceYears !== null && req.experienceYears > 50) return "Please enter the years of experience as a number up to 50."
+    if (ages.some((n) => n < 16 || n > 80)) errors.age = "ageBounds"
+    else if (req.ageMin !== null && req.ageMax !== null && req.ageMin > req.ageMax) errors.age = "ageOrder"
+    if (req.experienceYears !== null && req.experienceYears > 50) errors.experience = "experience"
   }
-  if (!input.description.trim()) return "Please describe the job."
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deadline ?? "")) return "Please choose the last day to apply."
-  if (input.deadline < today()) return "The last day to apply can't be in the past."
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deadline ?? "")) errors.deadline = "deadline"
+  else if (input.deadline < today()) errors.deadline = "deadlinePast"
   const pay = input.salary
-  if (pay && [pay.min, pay.max].some((n) => n !== null && !(Number.isFinite(n) && n > 0))) return "Please enter the salary as a number."
-  if (pay?.min && pay.max && pay.min > pay.max) return "The lowest salary can't be more than the highest."
-  return null
+  if (pay && [pay.min, pay.max].some((n) => n !== null && !(Number.isFinite(n) && n > 0))) errors.salary = "salary"
+  else if (pay?.min && pay.max && pay.min > pay.max) errors.salary = "salaryOrder"
+  return errors
+}
+
+/** What's wrong with a job posting (the first thing), or null when it can be posted. */
+export function jobInputProblem(input: JobInput) {
+  const first = Object.values(jobInputErrors(input))[0]
+  return first ? JOB_ERRORS[first] : null
 }
 
 function cleanJob(input: JobInput): JobInput {

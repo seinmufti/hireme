@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { ApplicationProgress } from "./application-progress"
 import { useT, useTimeAgo } from "@/i18n/provider"
 import { formatDuration } from "@/lib/format"
-import { takesApplications } from "@/lib/jobs"
+import { JobCompanyName } from "@/components/jobs/job-company"
+import { HIREME, takesApplications } from "@/lib/jobs"
 import { SEEKER_STAGES, seekerStage, type SeekerStage } from "@/lib/application-stage"
 import { APPLICATION_STATUSES } from "@/lib/options"
 import { toPoolTalent } from "@/lib/pool-talent"
@@ -45,7 +46,7 @@ export function WithdrawDialog({
   onOpenChange,
   onConfirm,
 }: {
-  job: Pick<Job, "title" | "company"> | null
+  job: Pick<Job, "title" | "company" | "employerId" | "viaHireMe"> | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
@@ -60,7 +61,7 @@ export function WithdrawDialog({
         {job && (
           <p className="text-sm">
             <span className="font-medium">{job.title}</span>
-            <span className="text-muted-foreground"> · {job.company}</span>
+            <span className="text-muted-foreground"> · <JobCompanyName job={job} link={false} /></span>
           </p>
         )}
         <p className="text-sm text-muted-foreground">{t("applications.withdrawExplain")}</p>
@@ -116,9 +117,12 @@ export function ApplyPanel({ job, viewer }: { job: Job; viewer: User }) {
         </p>
         {/* Withdraw at any point until it's decided against them, after confirming in a window */}
         {application.status !== "Not selected" && (
-          <button type="button" className="text-sm text-blue-700 underline underline-offset-4 hover:text-blue-800" onClick={() => setConfirming(true)}>
-            {t("applications.withdraw")}
-          </button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+            <AskEmployerButton job={job} size="sm" />
+            <button type="button" className="text-sm text-muted-foreground underline-offset-4 hover:text-red-600 hover:underline" onClick={() => setConfirming(true)}>
+              {t("applications.withdraw")}
+            </button>
+          </div>
         )}
         <WithdrawDialog
           job={job}
@@ -139,13 +143,10 @@ export function ApplyPanel({ job, viewer }: { job: Job; viewer: User }) {
   if (!cvReady) {
     return (
       <div className="space-y-2">
-        <Button className="w-full" disabled>
-          <SendIcon /> {t("applications.apply")}
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          {t("applications.finishCvFirst")}{" "}
-          <Link href="/overview" className="underline">{t("applications.finishCv")}</Link>
-        </p>
+        <Link href="/overview?edit=1" className={buttonVariants({ className: "w-full" })}>
+          <FileUserIcon /> {t("applications.finishToApply")}
+        </Link>
+        <p className="text-xs text-muted-foreground">{t("applications.finishToApplyHint")}</p>
       </div>
     )
   }
@@ -156,6 +157,62 @@ export function ApplyPanel({ job, viewer }: { job: Job; viewer: User }) {
         <SendIcon /> {t("applications.apply")}
       </Button>
       <ApplyDialog job={job} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** Once they've applied: write to the employer about the job, or go on with the conversation if there is one. */
+export function AskEmployerButton({ job, size, className }: { job: Job; size?: "sm"; className?: string }) {
+  const t = useT()
+  const me = useStore((s) => s.currentUserId)
+  const thread = useStore((s) => s.conversations.find((c) => c.employerId === job.employerId && c.seekerId === me))
+  const askEmployer = useStore((s) => s.askEmployer)
+  const [open, setOpen] = useState(false)
+  const [body, setBody] = useState("")
+  if (thread)
+    return (
+      <Link href={`/inbox/${thread.id}`} className={cn(buttonVariants({ variant: "outline", size }), className)}>
+        <MessageSquareTextIcon /> {t("applications.openConversation")}
+      </Link>
+    )
+  return (
+    <>
+      <Button type="button" variant="outline" size={size} className={className} onClick={() => setOpen(true)}>
+        <MessageSquareTextIcon /> {t("applications.ask")}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const sent = askEmployer(job.id, body)
+              if (!sent.ok) return toast.error(sent.error)
+              setBody("")
+              setOpen(false)
+              toast.success(t("applications.askSent"))
+            }}
+            className="space-y-4"
+          >
+            <DialogHeader>
+              <DialogTitle>{t("applications.askTitle", { job: job.title })}</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">{t("applications.askHint")}</p>
+            <Textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder={t("applications.askPlaceholder")}
+              aria-label={t("applications.askTitle", { job: job.title })}
+              className="min-h-24 text-sm"
+              maxLength={1000}
+            />
+            <DialogFooter>
+              <Button type="submit" disabled={!body.trim()}>
+                <SendIcon /> {t("applications.askSend")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
@@ -361,7 +418,7 @@ export function ApplicantsList({ job, viewer }: { job: Job; viewer: User }) {
       ) : (
         <div className="space-y-4 p-4 sm:p-5">
           {/* How many are at each stage; a tile shows just those (again: everyone) */}
-          <div className="grid grid-cols-4 gap-2 lg:grid-cols-8">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 lg:grid-cols-8">
             {[null, ...SEEKER_STAGES].map((stage) => {
               const count = stage ? applicants.filter((x) => x.stage === stage).length : applicants.length
               const picked = only === stage
@@ -372,7 +429,7 @@ export function ApplicantsList({ job, viewer }: { job: Job; viewer: User }) {
                   onClick={() => setOnly(picked || !stage ? null : stage)}
                   aria-pressed={picked}
                   className={cn(
-                    "rounded-xl border bg-card px-2 py-2 text-start transition-colors hover:border-foreground/30 sm:px-3 sm:py-2.5",
+                    "min-w-24 shrink-0 rounded-xl border bg-card px-3 py-2 text-start transition-colors hover:border-foreground/30 sm:min-w-0 sm:py-2.5",
                     picked && "border-primary ring-1 ring-primary",
                     count === 0 && stage && "text-muted-foreground"
                   )}
@@ -497,7 +554,7 @@ export function ApplicantsList({ job, viewer }: { job: Job; viewer: User }) {
       </Dialog>
       <MessageDialog
         talent={find(messaging)}
-        sender={{ name: viewer.name, title: viewer.title, company: viewer.company }}
+        sender={{ name: viewer.name, title: viewer.title, company: job.viaHireMe ? HIREME : viewer.company }}
         open={messaging !== null}
         onOpenChange={(o) => !o && setMessaging(null)}
         jobId={job.id}
@@ -573,15 +630,15 @@ function ApplicantCard({
             ))}
           </SelectContent>
         </Select>
-        <Button variant="ghost" size="sm" className="text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={onView}>
+        <Button variant="ghost" size="sm" className="text-primary hover:bg-brand-soft hover:text-primary/80" onClick={onView}>
           <FileUserIcon /> <span className="underline underline-offset-4">{t("applications.cv")}</span>
         </Button>
         {talent.conversationId ? (
-          <Link href={`/inbox/${talent.conversationId}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-blue-700 hover:bg-blue-50 hover:text-blue-800")}>
+          <Link href={`/inbox/${talent.conversationId}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-primary hover:bg-brand-soft hover:text-primary/80")}>
             <MessageSquareTextIcon /> <span className="underline underline-offset-4">{t("applications.openConversation")}</span>
           </Link>
         ) : (
-          <Button variant="ghost" size="sm" className="text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={onMessage}>
+          <Button variant="ghost" size="sm" className="text-primary hover:bg-brand-soft hover:text-primary/80" onClick={onMessage}>
             <MessageSquareTextIcon /> <span className="underline underline-offset-4">{t("applications.messageShort")}</span>
           </Button>
         )}

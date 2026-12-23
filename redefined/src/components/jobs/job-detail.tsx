@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { ArrowLeftIcon, BellIcon, LogInIcon, MailIcon, PencilIcon, PhoneIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
-import { CompanyLink } from "@/components/company-link"
+import { JobCompanyLogo, JobCompanyName } from "@/components/jobs/job-company"
 import { CompanyLogo } from "@/components/company-logo"
 import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
 import { useMemo } from "react"
@@ -15,10 +15,11 @@ import { ShareJobButton } from "./share-job"
 import { CheckIcon, XIcon } from "lucide-react"
 import { JobPostingData } from "./job-posting-data"
 import { SaveJobButton } from "@/components/save-button"
-import { useStore } from "@/lib/store"
+import { Sheet } from "@/components/ui/sheet"
+import { notifiedCount, useStore } from "@/lib/store"
 import type { Job, User } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { ApplicantsList, ApplyPanel, QuickApply, useMyApplication } from "./applications"
+import { ApplicantsList, ApplyPanel, useMyApplication } from "./applications"
 import { JobDescription, useJobFacts } from "./job-meta"
 
 /** One job: what it is, why it suits the job seeker, and the company behind it. */
@@ -41,16 +42,15 @@ export function JobDetail({
   pane?: boolean
 }) {
   const t = useT()
-  const jobFacts = useJobFacts()
   const employer = useStore((s) => s.users.find((u) => u.id === job.employerId)) ?? null
-  const notified = useStore((s) => s.notifications.filter((n) => n.jobId === job.id).length)
+  const notified = useStore((s) => notifiedCount(s.notifications, job.id))
   const applicants = useStore((s) => s.applications.filter((a) => a.jobId === job.id && !a.withdrawnAt).length)
   const setJobOpen = useStore((s) => s.setJobOpen)
   const isOwner = viewer.id === job.employerId
   const isSeeker = viewer.role === "SEEKER"
   const myApplication = useMyApplication(job.id, isSeeker ? viewer.id : "")
-  // In a pane (the Jobs tab): "Easy apply" at the top right, until they've applied
-  const easyApply = pane && isSeeker && !myApplication && takesApplications(job)
+  // In a pane, Apply is fixed at the bottom (see JobSheet); once they've applied, where it stands comes first
+  const panel = isSeeker ? !pane || !!myApplication : viewer.role === "GUEST" && !pane && takesApplications(job)
 
   return (
     <div className={pane ? "space-y-6" : "mx-auto max-w-5xl space-y-6"}>
@@ -70,55 +70,14 @@ export function JobDetail({
 
       <div className={cn("grid grid-cols-1 items-start", pane ? "gap-0" : "gap-6 lg:grid-cols-[1fr_20rem]")}>
         <div className="min-w-0 space-y-6">
-        <article className={cn("space-y-6 p-6", !pane && "rounded-xl border bg-card")}>
-          <header className="space-y-3">
-            <div className="flex flex-wrap items-start gap-4">
-              <Link href={`/companies/${job.employerId}`} className="shrink-0" aria-label={job.company}>
-                <CompanyLogo employerId={job.employerId} name={job.company} size={56} />
-              </Link>
-              <div className="min-w-40 flex-1">
-                <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
-                <Link href={`/companies/${job.employerId}`} className="text-muted-foreground hover:text-foreground hover:underline">
-                  {job.company}
-                </Link>
-              </div>
-              {/* Share the job's link, and (Jobs tab, not yet applied) Easy apply */}
-              <div className="flex shrink-0 items-center gap-2">
-                <ShareJobButton job={job} className="h-9" />
-                {easyApply && <QuickApply job={job} className="h-9 shrink-0 px-4" />}
-              </div>
-            </div>
-            <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
-              {jobFacts(job)
-                // Not the company (it is under the title), the salary or when it was posted
-                .filter((f) => f.key !== "company" && f.key !== "salary" && f.key !== "posted")
-                .map((f) => (
-                  <div key={f.key} className="flex items-center gap-1.5" title={f.hint}>
-                    <f.icon className="size-4 shrink-0" />
-                    <dt className="sr-only">{f.label}</dt>
-                    <dd>{f.value}</dd>
-                  </div>
-                ))}
-            </dl>
-          </header>
-
-          {(job.certifications?.length ?? 0) > 0 && (
-            <section>
-              <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("jobs.certificationsNeeded")}</h2>
-              <p className="text-sm">{job.certifications!.join(" · ")}</p>
-            </section>
-          )}
-
-          <section>
-            <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("jobs.about")}</h2>
-            <JobDescription text={job.description} />
-          </section>
+        <article className={cn("space-y-6 p-5 sm:p-6", !pane && "rounded-xl border bg-card")}>
+          <JobBody job={job} talent={isSeeker ? talent : null} action={<ShareJobButton job={job} className="h-9" />} />
         </article>
         {below}
         </div>
 
         {/* The employer's own job on phones: Edit, Close and the applicant count first, above the description */}
-        <aside className={cn("space-y-4", isOwner && "order-first lg:order-none", pane && "px-6 pb-6")}>
+        <aside className={cn("space-y-4", (isOwner || (pane && myApplication)) && "order-first", isOwner && "lg:order-none", pane && "px-5 pb-6 sm:px-6", pane && myApplication && "pt-5 pb-0 sm:pt-6")}>
           {isOwner ? (
             <div className="space-y-3 rounded-xl border bg-card p-5">
               <p className="flex items-center gap-2 text-sm">
@@ -145,8 +104,8 @@ export function JobDetail({
                 </Button>
               </div>
             </div>
-          ) : (
-            <div className="space-y-3 rounded-xl border bg-card p-5">
+          ) : panel && (
+            <div className={cn("space-y-3", !pane && "rounded-xl border bg-card p-5")}>
               {isSeeker && <ApplyPanel job={job} viewer={viewer} />}
               {viewer.role === "GUEST" && takesApplications(job) && (
                 <Link href="/login" className={buttonVariants({ className: "w-full" })}>
@@ -157,11 +116,11 @@ export function JobDetail({
           )}
 
           {/* Job seekers: how much of the job their profile matches */}
-          {isSeeker && talent && !pane && <ProfileMatch job={job} talent={talent} />}
+          {isSeeker && talent && !(pane && myApplication) && <ProfileMatch job={job} talent={talent} />}
 
           {/* The employer's own job: their company card (not on phones); everyone else: other jobs like this one */}
           {isOwner
-            ? employer && (
+            ? employer && !job.viaHireMe && (
                 <div className="hidden lg:block">
                   <CompanyCard employer={employer} />
                 </div>
@@ -174,6 +133,107 @@ export function JobDetail({
 
       {!isOwner && !pane && <MobileApplyBar job={job} viewer={viewer} />}
     </div>
+  )
+}
+
+/**
+ * What a job is: its logo, title and company, the facts, the pay, the skills and languages (the ones the job seeker has
+ * are ticked), certificates and the description. Also the preview in the job form.
+ */
+export function JobBody({ job, talent, action }: { job: Job; talent?: MatchableTalent | null; action?: React.ReactNode }) {
+  const t = useT()
+  const jobFacts = useJobFacts()
+  const mine = talent ? matchDetails(talent, job) : null
+  const facts = jobFacts(job)
+  const salary = facts.find((f) => f.key === "salary")
+  const chips = (list: string[], have: string[] | undefined) => (
+    <ul className="flex flex-wrap gap-1.5">
+      {list.map((x) => {
+        const on = !!have?.includes(x)
+        return (
+          <li key={x} className={cn("flex items-center gap-1 rounded-full px-3 py-1 text-sm", on ? "bg-emerald-50 text-emerald-900" : "bg-muted")}>
+            {on && <CheckIcon className="size-3.5" />}
+            <bdi>{x}</bdi>
+          </li>
+        )
+      })}
+    </ul>
+  )
+  const heading = "mb-2 text-sm font-semibold"
+  return (
+    <>
+      <header className="space-y-4">
+        <div className="flex items-start gap-4">
+          <JobCompanyLogo job={job} size={56} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl"><bdi>{job.title}</bdi></h1>
+            <JobCompanyName job={job} className="text-muted-foreground" />
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
+        </div>
+        {salary && <p className="flex items-center gap-2 font-medium"><salary.icon className="size-4 text-muted-foreground" /> {salary.value}</p>}
+        <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+          {facts
+            // Not the company (it is under the title), the pay (above) or when it was posted
+            .filter((f) => f.key !== "company" && f.key !== "salary" && f.key !== "posted")
+            .map((f) => (
+              <div key={f.key} className="flex items-center gap-1.5" title={f.hint}>
+                <f.icon className="size-4 shrink-0" />
+                <dt className="sr-only">{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+        </dl>
+      </header>
+      {job.skills.length > 0 && (
+        <section>
+          <h2 className={heading}>{t("jobs.skills")}</h2>
+          {chips(job.skills, mine?.skills)}
+        </section>
+      )}
+      {(job.languages?.length ?? 0) > 0 && (
+        <section>
+          <h2 className={heading}>{t("jobs.languages")}</h2>
+          {chips(job.languages!, mine?.languages)}
+        </section>
+      )}
+      {(job.certifications?.length ?? 0) > 0 && (
+        <section>
+          <h2 className={heading}>{t("jobs.certificationsNeeded")}</h2>
+          {chips(job.certifications!, undefined)}
+        </section>
+      )}
+      {job.description.trim() && (
+        <section>
+          <h2 className={heading}>{t("jobs.about")}</h2>
+          <JobDescription text={job.description} />
+        </section>
+      )}
+    </>
+  )
+}
+
+/** A job in a panel over the page (Jobs, Home), with Save and Apply fixed at the bottom until they've applied. */
+export function JobSheet({ job, viewer, talent, onClose }: { job: Job | null; viewer: User; talent: MatchableTalent | null; onClose: () => void }) {
+  const t = useT()
+  const isSeeker = viewer.role === "SEEKER"
+  const applied = useMyApplication(job?.id ?? "", viewer.id)
+  const footer = !job || !takesApplications(job) || applied ? null : isSeeker ? (
+    <div className="flex items-start gap-2">
+      <SaveJobButton jobId={job.id} className="size-11 rounded-full border" />
+      <div className="min-w-0 flex-1 [&_[data-slot=button]]:h-11 [&_a]:h-11 [&_[data-slot=button]]:rounded-full [&_a]:rounded-full">
+        <ApplyPanel job={job} viewer={viewer} />
+      </div>
+    </div>
+  ) : viewer.role === "GUEST" ? (
+    <Link href="/login" className={buttonVariants({ className: "h-11 w-full rounded-full" })}>
+      <LogInIcon /> {t("applications.signInToApply")}
+    </Link>
+  ) : null
+  return (
+    <Sheet open={!!job} onOpenChange={(o) => !o && onClose()} title={job?.title} footer={footer}>
+      {job && <JobDetail key={job.id} job={job} viewer={viewer} talent={talent} pane />}
+    </Sheet>
   )
 }
 
@@ -240,14 +300,12 @@ export function RelatedJobs({ basis, talent, exclude }: { basis: Job[]; talent: 
       <ul className="space-y-3">
         {related.map((j) => (
           <li key={j.id} className="flex items-center gap-3">
-            <CompanyLink employerId={j.employerId} label={j.company} className="shrink-0">
-              <CompanyLogo employerId={j.employerId} name={j.company} size={36} />
-            </CompanyLink>
+            <JobCompanyLogo job={j} size={36} />
             <div className="min-w-0">
               <Link href={`/jobs/${j.id}`} className="block truncate font-medium hover:underline">
-                {j.title}
+                <bdi>{j.title}</bdi>
               </Link>
-              <p className="truncate text-xs text-muted-foreground"><CompanyLink employerId={j.employerId}>{j.company}</CompanyLink>
+              <p className="truncate text-xs text-muted-foreground"><JobCompanyName job={j} />
                 {locationLabel(j.location) && ` · ${locationLabel(j.location)}`}
               </p>
             </div>
@@ -329,7 +387,7 @@ export function CompanyCard({ employer, showContact, hideName }: { employer: Use
               <PhoneIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <dt className="sr-only">{t("companies.phone")}</dt>
               <dd>
-                <a href={`tel:${employer.phone.replace(/\s/g, "")}`} className="hover:underline">{employer.phone}</a>
+                <a href={`tel:${employer.phone.replace(/\s/g, "")}`} className="hover:underline"><bdi>{employer.phone}</bdi></a>
               </dd>
             </div>
           )}

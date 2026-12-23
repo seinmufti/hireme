@@ -1,10 +1,10 @@
 "use client"
 
 import { MapPinIcon } from "lucide-react"
-import { CompanyLogo } from "@/components/company-logo"
+import { JobCompanyLogo, JobCompanyName } from "@/components/jobs/job-company"
 import { countryName } from "@/components/home/home-data"
 import { SaveJobButton } from "@/components/save-button"
-import { useI18n, useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
+import { useI18n, useLocationLabel, useT, useTimeAgo, useValueLabel } from "@/i18n/provider"
 import { matchPercent, type MatchableTalent } from "@/lib/matching"
 import type { Job } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -40,6 +40,7 @@ export function JobListCard({
   const t = useT()
   const timeAgo = useTimeAgo()
   const deadline = useDeadlineLabel()
+  const label = useValueLabel()
   const { locale } = useI18n()
   const locationLabel = useLocationLabel()
   // "Erbil, Iraq"; remote and international jobs say so
@@ -65,16 +66,16 @@ export function JobListCard({
         activeClass
       )}
     >
-      <CompanyLogo employerId={job.employerId} name={job.company} size={44} />
+      <JobCompanyLogo job={job} size={44} link={false} />
       {/* Position, company, where, type and when it was posted, the deadline */}
       <span className="min-w-0 flex-1">
-        <span className={cn("line-clamp-2 block text-sm leading-snug font-semibold text-blue-800", titleClass)}>{job.title}</span>
-        <span className="block truncate text-sm">{job.company}</span>
+        <span className={cn("line-clamp-2 block text-sm leading-snug font-semibold", titleClass)}><bdi>{job.title}</bdi></span>
+        <span className={cn("text-sm", job.viaHireMe ? "line-clamp-2" : "block truncate")}><JobCompanyName job={job} link={false} /></span>
         <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
           <MapPinIcon className="size-3 shrink-0" /> {place}
         </span>
         <span className="block truncate text-xs text-muted-foreground">
-          {job.contractType} · {t("jobs.posted", { time: timeAgo(job.createdAt) })}
+          {label(job.contractType)} · {t("jobs.posted", { time: timeAgo(job.createdAt) })}
         </span>
         <span className="block text-xs text-muted-foreground">{deadline(job)}</span>
       </span>

@@ -53,6 +53,12 @@ export function useTimeAgo() {
   }, [locale])
 }
 
+/** A stored value (contract type, education level, gender) in the current language; anything else as it is. */
+export function useValueLabel() {
+  const t = useT()
+  return (value: string) => (value ? t.dynamic(`jobs.values.${value}`, value) : "")
+}
+
 /** A job's location in the current language: the city as written, or "Remote" / "International". */
 export function useLocationLabel() {
   const t = useT()

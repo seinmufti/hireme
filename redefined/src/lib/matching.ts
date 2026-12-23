@@ -16,6 +16,9 @@ export type MatchableTalent = {
   workPreference?: WorkPreference | null
 }
 
+/** Whether the CV says anything to match jobs on; an empty one would be 0% everywhere. */
+export const canMatch = (t: MatchableTalent) => !!(t.experiences?.length || t.hardSkills?.length || t.softSkills?.length)
+
 export type JobMatch = {
   job: Job
   score: number

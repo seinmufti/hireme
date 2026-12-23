@@ -40,7 +40,7 @@ export function Sheet({
           )}
         >
           <div className="flex items-center gap-3 border-b px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 sm:pt-3">
-            {title ? <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-base font-semibold">{title}</DialogPrimitive.Title> : <span className="flex-1" />}
+            {title ? <DialogPrimitive.Title className="line-clamp-1 min-w-0 flex-1 text-base font-semibold"><bdi>{title}</bdi></DialogPrimitive.Title> : <span className="flex-1" />}
             <DialogPrimitive.Close className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={t("common.close")}>
               <XIcon className="size-5" />
             </DialogPrimitive.Close>

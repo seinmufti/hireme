@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
@@ -25,7 +25,6 @@ import {
   LanguagesIcon,
   LinkIcon,
   MailIcon,
-  MessageCircleIcon,
   MapPinIcon,
   MinusIcon,
   NewspaperIcon,
@@ -48,7 +47,8 @@ import { CvStrengthBar } from "@/components/cv-strength-bar"
 import { CvImportButton } from "@/components/profile/cv-import-dialog"
 import { sectionsToCheck } from "@/components/profile/cv-import-review"
 import { stillMissing } from "@/lib/cv-import"
-import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
+import { canMatch } from "@/lib/matching"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { deleteFile } from "@/lib/files"
@@ -58,7 +58,7 @@ import { useCvEditor } from "@/lib/cv-editor"
 import { addedExtras, EXTRA_CHOICES, EXTRA_SECTIONS, extraKeyOf, keepFilledExtras, orderSections, type ExtraId, type ExtraKey } from "@/lib/cv-extras"
 import { useT } from "@/i18n/provider"
 import type { Translate } from "@/i18n/translate"
-import { certificationComplete, degreeComplete, filled, jobComplete, listingSectionsMissing, sectionsMissingEntries, portfolioEntryProblem, unreadCountFor, useStore, type ListingSection } from "@/lib/store"
+import { certificationComplete, degreeComplete, filled, jobComplete, listingSectionsMissing, sectionsMissingEntries, portfolioEntryProblem, useStore, type ListingSection } from "@/lib/store"
 import type { Talent, TalentInput, User } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { WithBrand } from "@/components/brand-name"
@@ -96,16 +96,11 @@ const choiceLabel = (t: Translate, value: string) => t.dynamic(`seeker.choices.$
 
 // Job seeker profile = their CV: personal and contact details, about me, work experience, education,
 // skills, languages, licenses, projects, and the kind of work they want (for matching only).
-// `embedded`: shown inside the Profile tab, which has its own title and side panels (no Categories list)
-export function SeekerProfile({ user, embedded = false }: { user: User; embedded?: boolean }) {
+export function SeekerProfile({ user }: { user: User }) {
   const talent = useStore((s) => s.talents.find((x) => x.userId === user.id)) ?? null
   const router = useRouter()
   const pathname = usePathname()
   const t = useT()
-  // For job seekers this page is their CV (the same route is "Profile" for employers and recruiters)
-  useEffect(() => {
-    if (!embedded) document.title = `${t("nav.cvPreview")} · HireMe`
-  }, [t, embedded])
   // "?edit=1" (right after creating an account, or from the CV preview's Edit button) opens the form straight away
   const params = useSearchParams()
   const startEditing = params.has("edit")
@@ -127,105 +122,88 @@ export function SeekerProfile({ user, embedded = false }: { user: User; embedded
       setEditing(true)
     }
   }
-  // Where on screen the section was when its Edit was clicked, so the form opens with that section in the
-  // same place (no jumping to the top and scrolling back down)
-  const anchor = useRef<Anchor | null>(null)
-  const edit = (section: CardId) => {
-    const top = document.getElementById(`cv-${section}`)?.getBoundingClientRect().top
-    anchor.current = top == null ? null : { formId: `edit-${section}`, top }
-    setJumpTo(section)
-    setEditing(true)
-  }
-  // The Edit on the top card (name, title, photo): the form opens with that card where it was, the cursor in the profession
-  const editTop = () => {
-    const top = document.getElementById("cv-top")?.getBoundingClientRect().top
-    anchor.current = top == null ? null : { formId: "edit-top", top }
-    setJumpTo("profession")
-    setEditing(true)
-  }
-  const takeAnchor = () => {
-    const taken = anchor.current
-    anchor.current = null
-    return taken
-  }
   useEffect(() => {
     // Keep the scroll position: the form may be scrolling to a section (?edit=work)
     if (startEditing) router.replace(pathname, { scroll: false })
   }, [startEditing, router, pathname])
 
   const location = [user.city, countryName(user.country)].filter(Boolean).join(", ")
-  // Redefined: in the Profile tab the CV always reads as one card; editing opens the form in a panel over it
-  const flat = embedded
-
-  const header = (
-    <>
-      <div className="flex items-center gap-5">
-        <PhotoWithPencil user={user} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">{user.name}</h1>
-          {user.title ? (
-            <p className="truncate text-muted-foreground">{user.title}</p>
-          ) : (
-            <p className="truncate text-sm text-muted-foreground italic">{t("seeker.addProfession")}</p>
-          )}
-          {location && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Flag code={user.country} /> {location}
-            </p>
-          )}
-        </div>
-      </div>
-      {/* Messages, then whether employers can see the CV */}
-      <div className="flex items-start gap-2">
-        <MessagesButton userId={user.id} />
-        <div className="min-w-0 flex-1">
-          <PoolStatus user={user} talent={talent} />
-        </div>
-      </div>
-    </>
-  )
   const viewers = useProfileViewers(user.id)
   const [viewersOpen, setViewersOpen] = useState(false)
-  // CV strength: the next thing to add opens the form there
-  const strength = <CvStrengthBar user={user} talent={talent} skipPhoto />
-  // Phones and tablets: the actions as buttons right under the name (as on LinkedIn's profile): the CV, Edit, who
-  // viewed it and the settings. Wide screens have the Actions card beside the CV instead.
-  const actions = !editing && (
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="ghost" className={cn(EDIT_LINK, "h-10 shrink-0 px-3")} onClick={editTop}>
-        <PencilIcon /> {t("common.edit")}
-      </Button>
-      {/* The CV on a row of its own, so its name fits; Edit, Viewers and Settings under it */}
-      <Link href="/profile/cv" className={buttonVariants({ className: "order-first h-10 w-full" })}>
-        <FileTextIcon /> <span className="truncate">{t("home.previewCv")}</span>
-      </Link>
-      <Button type="button" variant="outline" className="relative size-10 shrink-0 p-0" aria-label={t("home.viewers")} title={t("home.viewers")} onClick={() => setViewersOpen(true)}>
-        <EyeIcon />
-        {viewers.length > 0 && (
-          <span className="absolute -top-1.5 -end-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">{viewers.length}</span>
-        )}
-      </Button>
-      <Link href="/account" aria-label={t("account.title")} title={t("account.title")} className={buttonVariants({ variant: "outline", className: "size-10 shrink-0 p-0" })}>
-        <SettingsIcon />
-      </Link>
-      <ViewersDialog seekerId={user.id} open={viewersOpen} onOpenChange={setViewersOpen} />
-    </div>
-  )
-
+  const openAt = (target: EditTarget | null) => {
+    setJumpTo(target)
+    setJumpSeq((n) => n + 1)
+    setEditing(true)
+  }
+  const missing = listingSectionsMissing(user, talent)
   // Import from a CV file lives in the form (see PortfolioForm), not on the CV itself
-  if (flat) {
-    return (
+  return (
       <>
         <div className="mx-auto max-w-3xl divide-y divide-border/60 overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/60">
-          {/* Name, title and status on the left; CV completeness and strength on the right (stacked on phones) */}
-          <div id="cv-top" className="relative grid grid-cols-1 gap-6 p-6 sm:grid-cols-2 sm:items-center sm:p-8">
-            <div className="min-w-0 space-y-4">
-              {header}
-              {actions}
+          {/* Who they are, whether employers can find them (and what's still needed), the CV's strength, then what to do */}
+          <div id="cv-top" className="space-y-5 p-5 sm:p-8">
+            <div className="flex items-center gap-4 sm:gap-5">
+              <PhotoWithPencil user={user} />
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl font-semibold tracking-tight break-words">{user.name}</h1>
+                {user.title ? (
+                  <p className="text-muted-foreground"><bdi>{user.title}</bdi></p>
+                ) : (
+                  <button type="button" onClick={() => openAt("profession")} className="text-start text-sm font-medium text-primary underline-offset-4 hover:underline">
+                    {t("seeker.addProfession")}
+                  </button>
+                )}
+                {location && (
+                  <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Flag code={user.country} /> {location}
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="min-w-0">{strength}</div>
+            <div className="space-y-2.5">
+              <p className={cn("flex items-center gap-1.5 text-sm font-medium", missing.length ? "text-amber-800" : "text-emerald-800")}>
+                {missing.length ? <CircleAlertIcon className="size-4 shrink-0" /> : <CircleCheckIcon className="size-4 shrink-0" />}
+                {missing.length ? t("seeker.hidden") : t("seeker.visible")}
+              </p>
+              {missing.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm text-muted-foreground">{t("seeker.stillNeeded")}</span>
+                  {missing.map((s) => (
+                    <button key={s} type="button" onClick={() => openAt(s)} className="flex items-center gap-1 rounded-full border px-3 py-1 text-sm hover:bg-muted">
+                      <PlusIcon className="size-3.5 text-muted-foreground" /> {sectionTitle(t, s)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* What's required comes first; after that, how to make it stronger */}
+            <CvStrengthBar user={user} talent={talent} onTip={missing.length ? undefined : openAt} />
+            {/* One main button (finishing the CV, then the CV itself), the rest beside it */}
+            <div className="flex flex-wrap gap-2">
+              {missing.length > 0 && (
+                <Button type="button" className="h-10 w-full rounded-full px-5 sm:w-auto" onClick={() => openAt(null)}>
+                  <PencilIcon /> {t("seeker.finishCv")}
+                </Button>
+              )}
+              <Link href="/profile/cv" className={cn(buttonVariants({ variant: missing.length ? "outline" : "default" }), "h-10 rounded-full px-4", !missing.length && "w-full sm:w-auto")}>
+                <FileTextIcon /> {t("home.previewCv")}
+              </Link>
+              {!missing.length && (
+                <Button type="button" variant="outline" className="h-10 rounded-full px-4" onClick={() => openAt(null)}>
+                  <PencilIcon /> {t("seeker.editCv")}
+                </Button>
+              )}
+              <Button type="button" variant="outline" className="h-10 rounded-full px-4" onClick={() => setViewersOpen(true)}>
+                <EyeIcon /> {t("home.viewers")}
+                {viewers.length > 0 && <span className="text-muted-foreground tabular-nums">{viewers.length}</span>}
+              </Button>
+              <Link href="/account" className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-full px-4")}>
+                <SettingsIcon /> {t("account.title")}
+              </Link>
+              <ViewersDialog seekerId={user.id} open={viewersOpen} onOpenChange={setViewersOpen} />
+            </div>
           </div>
-          <PortfolioView user={user} talent={talent} onEdit={edit} flat />
+          <PortfolioView user={user} talent={talent} onEdit={openAt} flat />
         </div>
         {/* Editing: the form in a panel over the CV, at the section picked */}
         <Sheet
@@ -246,8 +224,6 @@ export function SeekerProfile({ user, embedded = false }: { user: User; embedded
                 talent={talent}
                 jumpTo={jumpTo}
                 jumpSeq={jumpSeq}
-                // In the panel the form scrolls to the section itself (the page behind doesn't move)
-                takeAnchor={() => null}
                 imported={imported}
                 onCancel={() => {
                   setEditing(false)
@@ -262,101 +238,6 @@ export function SeekerProfile({ user, embedded = false }: { user: User; embedded
           </div>
         </Sheet>
       </>
-    )
-  }
-
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      {!embedded && <CvContents floating />}
-      {/* While editing, the bars are at the top of the form, under Import from your CV */}
-      {!editing && header}
-      {actions}
-      {!editing && <div className="rounded-xl border bg-card px-5 py-4">{strength}</div>}
-
-      {editing ? (
-        <PortfolioForm
-          user={user}
-          talent={talent}
-          jumpTo={jumpTo}
-          jumpSeq={jumpSeq}
-          takeAnchor={takeAnchor}
-          imported={imported}
-          onCancel={() => {
-            setEditing(false)
-            setImported(null)
-          }}
-          onSaved={() => {
-            setImported(null)
-            // Back to the CV page, from the top
-            setEditing(false)
-            window.scrollTo({ top: 0 })
-          }}
-        />
-      ) : (
-        <PortfolioView user={user} talent={talent} onEdit={edit} />
-      )}
-    </div>
-  )
-}
-
-/** Whether employers can see the profile. There's no switch: it's visible once every required detail is in. */
-function PoolStatus({ user, talent }: { user: User; talent: Talent | null }) {
-  const t = useT()
-  const sections = listingSectionsMissing(user, talent)
-  const inPool = sections.length === 0
-  // Required details missing, one bullet per section
-  const missing = (
-    <>
-      {t("seeker.missingIn")}
-      <ul className="mt-1 list-disc space-y-0.5 ps-4">
-        {sections.map((s) => (
-          <li key={s}>{sectionTitle(t, s)}</li>
-        ))}
-      </ul>
-    </>
-  )
-
-  const status = (
-    <span className={cn("flex items-center gap-1.5 text-xs font-medium", inPool ? "text-emerald-900" : "text-amber-900")}>
-      {inPool ? <CircleCheckIcon className="size-3.5 shrink-0" /> : <CircleAlertIcon className="size-3.5 shrink-0" />}
-      {inPool ? t("seeker.visible") : t("seeker.hidden")}
-    </span>
-  )
-
-  return (
-    <div
-      className={cn(
-        "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2",
-        inPool ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"
-      )}
-    >
-      <div>
-        {status}
-        {/* What's still needed, under the status */}
-        {sections.length > 0 && <div className="mt-1.5 ps-5.5 text-sm text-amber-900">{missing}</div>}
-      </div>
-    </div>
-  )
-}
-
-/** The inbox, with how many messages are unread (as the envelope in the top bar). */
-function MessagesButton({ userId }: { userId: string }) {
-  const t = useT()
-  const unread = useStore((s) => unreadCountFor(s, userId))
-  return (
-    <Link
-      href="/inbox"
-      aria-label={t("nav.inbox")}
-      title={t("nav.inbox")}
-      className="relative flex size-11 shrink-0 items-center justify-center rounded-xl border bg-card text-muted-foreground transition hover:bg-muted hover:text-foreground"
-    >
-      <MessageCircleIcon className="size-5" />
-      {unread > 0 && (
-        <span className="absolute -top-1.5 -end-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">
-          {unread > 9 ? "9+" : unread}
-        </span>
-      )}
-    </Link>
   )
 }
 
@@ -405,7 +286,7 @@ function Card({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="text-blue-700 hover:bg-blue-50 hover:text-blue-800"
+          className="text-primary hover:bg-brand-soft hover:text-primary/80"
           onClick={() => onEdit(id)}
           aria-label={t("seeker.editSection", { section: title })}
           title={t("seeker.editSection", { section: title })}
@@ -475,10 +356,10 @@ function PortfolioView({ user, talent, onEdit, flat = false }: { user: User; tal
                     {d.flag && <Flag code={d.flag} />}
                     {d.href ? (
                       <a href={d.href} target={d.external ? "_blank" : undefined} rel="noreferrer" className="truncate hover:underline">
-                        {d.value}
+                        <bdi>{d.value}</bdi>
                       </a>
                     ) : (
-                      <span className="truncate">{d.value}</span>
+                      <span className="truncate"><bdi>{d.value}</bdi></span>
                     )}
                   </>
                 )}
@@ -650,17 +531,18 @@ const contactOf = (user: User) => ({
 
 /** A CV file read on the CV page: the form opens with it filled in (and what needs a look). */
 
-/** Opening the form: which part of it (by id) goes where the clicked part was on screen */
-type Anchor = { formId: string; top: number }
-
 type Imported = { profile: ReturnType<typeof contactOf>; portfolio: TalentInput; paths: string[] }
+
+/** The steps for a CV that isn't finished; the optional sections come after, on the CV itself */
+const STEPS: SectionId[][] = [["personal", "about"], ["work"], ["education"], ["skills", "languages"]]
+/** Before the first step: import a CV file, or fill it in */
+const START = -1
 
 function PortfolioForm({
   user,
   talent,
   jumpTo,
   jumpSeq = 0,
-  takeAnchor,
   onCancel,
   onSaved,
   imported,
@@ -670,8 +552,6 @@ function PortfolioForm({
   jumpTo: EditTarget | null
   /** Changes with every link followed while the form is open (see SeekerProfile) */
   jumpSeq?: number
-  /** Where the clicked part was on screen (once), to open its form in the same place */
-  takeAnchor?: () => Anchor | null
   onCancel: () => void
   onSaved: () => void
   imported?: Imported | null
@@ -685,22 +565,9 @@ function PortfolioForm({
         : section.querySelector<HTMLElement>("input:not([type=file]):not([type=checkbox]), textarea, button[role=combobox], [data-slot=select-trigger], button:not([type=button][aria-label])")
     field?.focus({ preventScroll: true })
   }
-  // Opened from a section's Edit button: that section's form where the section was, before the page is drawn
-  const anchored = useRef(false)
-  useLayoutEffect(() => {
-    const taken = jumpTo ? takeAnchor?.() : null
-    if (!jumpTo || !taken) return
-    const target = document.getElementById(taken.formId)
-    const section = document.getElementById(`edit-${jumpTo === "profession" ? "personal" : jumpTo}`)
-    if (!target || !section) return
-    anchored.current = true
-    window.scrollBy({ top: target.getBoundingClientRect().top - taken.top, behavior: "instant" })
-    focusIn(section)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jumpTo, jumpSeq])
   // Opened by a link (?edit=work): scroll that section into view once the page has settled
   useEffect(() => {
-    if (!jumpTo || anchored.current) return
+    if (!jumpTo) return
     // A moment later: when the form opens with the page (a link to ?edit=work), the page is still settling
     // and an immediate scroll gets cut short
     const timer = setTimeout(() => {
@@ -793,9 +660,24 @@ function PortfolioForm({
     if (!saved.ok) return toast.error(saved.error)
     cleanUpFiles(fileIds(portfolio, contact.photoId))
 
-    // What's still missing for the Pool shows in the status at the top of the profile
-    toast.success(t("seeker.cvReady"))
+    // Ready only when nothing employers need is missing; otherwise how much is left (listed at the top of the profile)
+    const { users, talents } = useStore.getState()
+    const me = users.find((u) => u.id === user.id) ?? user
+    const left = listingSectionsMissing(me, talents.find((x) => x.userId === user.id) ?? null).length
+    toast.success(left === 0 ? t("seeker.cvReady") : left === 1 ? t("seeker.cvLeftOne") : t("seeker.cvLeft", { count: left }))
     onSaved()
+  }
+
+  // A CV that isn't finished opens in short steps; a new one starts with how to begin. Everything else (a finished CV, a
+  // link to one section, a CV file read in) shows the whole form.
+  const [step, setStep] = useState<number | null>(() => {
+    if (imported || jumpTo || listingSectionsMissing(user, talent).length === 0) return null
+    return talent && (canMatch(talent) || talent.degrees.length || talent.languages.length) ? 0 : START
+  })
+  const top = useRef<HTMLFormElement>(null)
+  const goTo = (n: number) => {
+    setStep(n)
+    top.current?.scrollIntoView({ block: "start" })
   }
 
   const cancel = () => {
@@ -958,21 +840,94 @@ function PortfolioForm({
     )
   }
 
-  return (
-    <form onSubmit={save} className="space-y-4">
-      {/* At the top of the form: import from a CV file, then CV completeness and strength as it's being filled in */}
-      <div id="edit-top" className="space-y-5 rounded-xl border bg-card p-6">
-        <div className="flex justify-center">
-        <CvImportButton
-          profile={contact}
-          portfolio={portfolio}
-          onApply={(next, paths) => {
-            setContact(next.profile)
-            setPortfolio(next.portfolio)
-            setToCheck(paths)
-          }}
-        />
+  const importButton = (
+    <CvImportButton
+      primary={step === START}
+      profile={contact}
+      portfolio={portfolio}
+      onApply={(next, paths) => {
+        setContact(next.profile)
+        setPortfolio(next.portfolio)
+        setToCheck(paths)
+        // Everything it filled in, to look over
+        setStep(null)
+      }}
+    />
+  )
+
+  if (step === START)
+    return (
+      <div className="mx-auto max-w-lg space-y-6 py-4 sm:py-10">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold tracking-tight">{t("seeker.startTitle")}</h2>
+          <p className="mt-1 text-muted-foreground">{t("seeker.startHint")}</p>
         </div>
+        <section className="space-y-4 rounded-3xl bg-brand-soft p-6 text-center">
+          <div>
+            <h3 className="text-lg font-semibold">{t("seeker.startImport")}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{t("seeker.startImportHint")}</p>
+          </div>
+          <div className="flex justify-center">{importButton}</div>
+        </section>
+        <button type="button" onClick={() => setStep(0)} className="w-full rounded-3xl border p-6 text-center transition hover:border-primary/30 hover:bg-muted/50">
+          <span className="block text-lg font-semibold">{t("seeker.startSelf")}</span>
+          <span className="mt-1 block text-sm text-muted-foreground">{t("seeker.startSelfHint")}</span>
+        </button>
+      </div>
+    )
+
+  if (step !== null) {
+    const names = [t("seeker.stepBasics"), t("seeker.stepWork"), t("seeker.stepEducation"), t("seeker.stepSkills")]
+    const last = step === STEPS.length - 1
+    return (
+      <form ref={top} onSubmit={save} className="scroll-mt-24 space-y-4">
+        <ol className="grid grid-cols-4 gap-2">
+          {names.map((name, i) => (
+            <li key={name}>
+              <button type="button" onClick={() => goTo(i)} aria-current={i === step ? "step" : undefined} className="w-full space-y-1.5 text-start">
+                <span className={cn("block h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />
+                <span className={cn("block text-xs sm:text-sm", i === step ? "font-semibold" : "text-muted-foreground")}>{name}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {STEPS[step].map((id) => (
+          <Fragment key={id}>{formSections[id]}</Fragment>
+        ))}
+        <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
+          {/* Saves what's there so far; the rest can wait */}
+          {!last && (
+            <Button type="submit" variant="ghost">
+              {t("seeker.saveForNow")}
+            </Button>
+          )}
+          <div className="ms-auto flex gap-2">
+            {step > 0 && (
+              <Button type="button" variant="outline" onClick={() => goTo(step - 1)}>
+                {t("jobs.form.back")}
+              </Button>
+            )}
+            {/* Keyed: the same button must not turn into Save under the click that opened the last step */}
+            {last ? (
+              <Button key="save" type="submit">
+                <CircleCheckIcon /> {t("seeker.ready")}
+              </Button>
+            ) : (
+              <Button key="next" type="button" onClick={() => goTo(step + 1)}>
+                {t("jobs.form.next")}
+              </Button>
+            )}
+          </div>
+        </div>
+      </form>
+    )
+  }
+
+  return (
+    <form ref={top} onSubmit={save} className="space-y-4">
+      {/* At the top of the form: import from a CV file, then the CV's strength as it's being filled in */}
+      <div id="edit-top" className="space-y-5 rounded-xl border bg-card p-6">
+        <div className="flex justify-center">{importButton}</div>
         <CvStrengthBar user={contact} talent={portfolio} />
       </div>
       {/* Phones and tablets: Categories (to reorder sections and add more) at the top of the form, as wide
@@ -1182,7 +1137,7 @@ export function CvContents({ floating }: { floating?: boolean }) {
             type="button"
             onClick={() => setOrder(null)}
             title={t("seeker.resetOrderHint")}
-            className="-me-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-blue-700 hover:bg-blue-50"
+            className="-me-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-primary hover:bg-brand-soft"
           >
             <RotateCcwIcon className="size-3" />
             <span className="underline underline-offset-4">{t("seeker.resetOrder")}</span>
@@ -1256,7 +1211,7 @@ export function CvContents({ floating }: { floating?: boolean }) {
                 aria-pressed={isHidden}
                 aria-label={t(isHidden ? "seeker.showOnCv" : "seeker.hideOnCv", { section: sectionTitle(t, s) })}
                 title={t(isHidden ? "seeker.showOnCv" : "seeker.hideOnCv", { section: sectionTitle(t, s) })}
-                className={cn("shrink-0 rounded-md p-1 transition-colors hover:bg-muted", isHidden ? "text-muted-foreground" : "text-blue-700")}
+                className={cn("shrink-0 rounded-md p-1 transition-colors hover:bg-muted", isHidden ? "text-muted-foreground" : "text-primary")}
               >
                 {isHidden ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
               </button>
@@ -1285,7 +1240,7 @@ export function CvContents({ floating }: { floating?: boolean }) {
                     type="button"
                     onClick={() => router.push(`${pathname}?edit=extra-${key}`, { scroll: false })}
                     aria-label={t("seeker.addSection", { section: sectionTitle(t, `extra-${key}`) })}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm text-blue-700 hover:bg-blue-50"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm text-primary hover:bg-brand-soft"
                   >
                     <PlusIcon className="size-4 shrink-0" />
                     <span className="underline underline-offset-4">{sectionTitle(t, `extra-${key}`)}</span>

@@ -5,19 +5,21 @@ import Link from "next/link"
 import { BellIcon, CopyIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useDeadlineLabel } from "@/components/jobs/job-meta"
-import { useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
+import { useLocationLabel, useT, useTimeAgo, useValueLabel } from "@/i18n/provider"
 import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
-import { useStore } from "@/lib/store"
+import { POSTERS } from "@/lib/options"
+import { notifiedCount, useStore } from "@/lib/store"
 import { useRoleGuard } from "@/lib/use-role-guard"
 import { cn } from "@/lib/utils"
 
-// An employer's own job posts: open ones first, then closed ones, newest first.
+// An employer's (or recruiter's) own job posts: open ones first, then closed ones, newest first.
 export function MyJobsView() {
-  const viewer = useRoleGuard(["EMPLOYER"])
+  const viewer = useRoleGuard(POSTERS)
   const t = useT()
   const timeAgo = useTimeAgo()
   const locationLabel = useLocationLabel()
   const deadline = useDeadlineLabel()
+  const label = useValueLabel()
   const allJobs = useStore((s) => s.jobs)
   const notifications = useStore((s) => s.notifications)
   const applications = useStore((s) => s.applications)
@@ -51,33 +53,33 @@ export function MyJobsView() {
         <div className="rounded-xl border border-dashed bg-card py-16 text-center">
           <p className="font-medium">{t("jobs.noPosts")}</p>
           <Link href="/jobs/new" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>
-            <PlusIcon /> {t("jobs.postJob")}
+            <PlusIcon /> {t("jobs.firstPost")}
           </Link>
         </div>
       ) : (
         <ul className="divide-y rounded-xl border bg-card">
           {jobs.map((j) => {
-            const notified = notifications.filter((n) => n.jobId === j.id).length
+            const notified = notifiedCount(notifications, j.id)
             const applied = applications.filter((a) => a.jobId === j.id && !a.withdrawnAt).length
             return (
               // Phones: the job on its own line, its numbers and buttons wrapping underneath
               <li key={j.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-5 md:flex-nowrap", !j.open && "bg-muted/30")}>
                 <div className="min-w-0 basis-full md:flex-1 md:basis-0">
                   <div className="flex items-center gap-2">
-                    <Link href={`/jobs/${j.id}`} className="truncate font-medium hover:underline">
-                      {j.title}
+                    <Link href={`/jobs/${j.id}`} className="line-clamp-2 font-medium hover:underline">
+                      <bdi>{j.title}</bdi>
                     </Link>
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-xs font-medium",
+                        "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
                         j.open ? "bg-emerald-50 text-emerald-900" : "bg-muted text-muted-foreground"
                       )}
                     >
                       {j.open ? t("jobs.open") : t("jobs.closed")}
                     </span>
                   </div>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {[j.category, locationLabel(j.location), j.contractType, t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {[j.viaHireMe && j.company, j.category, locationLabel(j.location), label(j.contractType), t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <Link href={`/jobs/${j.id}#applicants`} className="flex shrink-0 items-center gap-1.5 text-sm hover:underline">

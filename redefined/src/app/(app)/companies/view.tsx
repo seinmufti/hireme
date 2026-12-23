@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { BriefcaseIcon, MailIcon, MapPinIcon, PhoneIcon, SearchIcon } from "lucide-react"
+import { BriefcaseIcon, MailIcon, MapPinIcon, PhoneIcon, PlusIcon, SearchIcon } from "lucide-react"
 import { CompanyLogo } from "@/components/company-logo"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useT } from "@/i18n/provider"
 import { companyMatchesQuery, takesApplications } from "@/lib/jobs"
@@ -100,7 +100,7 @@ export function CompaniesView({ initialQuery }: { initialQuery: string }) {
                     <div className="flex items-center gap-2">
                       <PhoneIcon className="size-3.5 shrink-0 text-muted-foreground" />
                       <dt className="sr-only">{t("companies.phone")}</dt>
-                      <dd>{c.phone}</dd>
+                      <dd><bdi>{c.phone}</bdi></dd>
                     </div>
                   )}
                 </dl>
@@ -108,6 +108,10 @@ export function CompaniesView({ initialQuery }: { initialQuery: string }) {
                   <BriefcaseIcon className="size-3.5 text-muted-foreground" />
                   {count ? (count === 1 ? t("companies.openJobsOne") : t("companies.openJobs", { count })) : <span className="font-normal text-muted-foreground">{t("companies.noOpenJobs")}</span>}
                 </p>
+                {/* Above the card's whole-card link */}
+                <Link href={`/jobs/new?company=${c.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "relative z-10 mt-3" })}>
+                  <PlusIcon /> {t("jobs.postForCompany")}
+                </Link>
               </article>
             )
           })}

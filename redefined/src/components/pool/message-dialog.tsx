@@ -15,8 +15,18 @@ import { useT } from "@/i18n/provider"
 
 export type Sender = { name: string; title: string; company: string }
 
-export function messageTemplate(talent: PoolTalent, from: Sender) {
+/** The message to start from: thanking an applicant (`jobTitle`), or introducing yourself to someone found in Candidates. */
+export function messageTemplate(talent: PoolTalent, from: Sender, jobTitle?: string) {
   const role = [from.title, from.company].filter(Boolean).join(" at ")
+  if (jobTitle)
+    return `Hi ${talent.firstName},
+
+Thank you for applying for the ${jobTitle} position. I'm ${from.name}${role ? `, ${role}` : ""}.
+
+We've looked at your CV and would like to talk to you about the job. Would you be available for a short call this week?
+
+Best regards,
+${from.name}${from.company ? `\n${from.company}` : ""}`
   const background = talent.experiences[0] ? `your background as a ${talent.experiences[0].title}` : "your CV"
   return `Hi ${talent.firstName},
 
@@ -46,12 +56,13 @@ export function MessageDialog({
   const router = useRouter()
   const [body, setBody] = useState("")
   const sendMessage = useStore((s) => s.sendMessage)
+  const jobTitle = useStore((s) => (jobId ? s.jobs.find((j) => j.id === jobId)?.title : undefined))
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
 
   // Reset to the template whenever the dialog opens for a new person
   if (open && talent && loadedFor !== talent.id) {
     setLoadedFor(talent.id)
-    setBody(messageTemplate(talent, sender))
+    setBody(messageTemplate(talent, sender, jobTitle))
   }
   if (!open && loadedFor !== null) setLoadedFor(null)
 
@@ -90,7 +101,7 @@ export function MessageDialog({
           autoFocus
         />
         <DialogFooter className="sm:justify-between">
-          <Button variant="ghost" onClick={() => setBody(messageTemplate(talent, sender))}>
+          <Button variant="ghost" onClick={() => setBody(messageTemplate(talent, sender, jobTitle))}>
             <RotateCcwIcon /> {t("pool.resetTemplate")}
           </Button>
           <div className="flex gap-2">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { LoaderCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 import { WithBrand } from "@/components/brand-name"
+import { PasswordField } from "@/components/password-field"
 import { NotSetUp } from "@/components/real-screens"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
@@ -14,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { useT } from "@/i18n/provider"
 import { BACKEND_READY, BASE_PATH, GOOGLE_SIGN_IN, emailLink } from "@/lib/mode"
 import { homeFor } from "@/lib/options"
+import { codeOf, connectionProblem, passwordProblem, refusedPassword } from "@/lib/password-problem"
 import { startRealSync, useBackend } from "@/lib/real-sync"
 import { useCurrentUser } from "@/lib/store"
 import { supabase } from "@/lib/supabase/client"
@@ -25,17 +27,26 @@ type Mode = "signIn" | "signUp" | "forgot"
 const callback = (next = "/login") => `${window.location.origin}${BASE_PATH}/auth/callback?next=${encodeURIComponent(next)}`
 
 /** Real version: sign in, create an account (job seeker or employer), forgot password, or Google. */
-export function RealLoginView() {
+export function RealLoginView({ failedLink, forgot }: { failedLink: "reset" | "link" | null; forgot: boolean }) {
   const t = useT()
   const router = useRouter()
   const status = useBackend((s) => s.status)
   const user = useCurrentUser()
-  const [mode, setMode] = useState<Mode>("signIn")
+  const signedInAs = useBackend((s) => s.email)
+  const [mode, setMode] = useState<Mode>(forgot || failedLink === "reset" ? "forgot" : "signIn")
+  // Why the password they chose for a new account can't be used
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The email and password were right; their data is still loading
+  const [accepted, setAccepted] = useState(false)
   const [form, setForm] = useState({ email: "", password: "", name: "", role: "SEEKER" as "SEEKER" | "EMPLOYER", company: "", title: "" })
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
   useEffect(() => startRealSync(), [])
+  // Their home page is ready to open the moment they're in
+  useEffect(() => {
+    for (const role of ["SEEKER", "EMPLOYER"] as const) router.prefetch(homeFor(role))
+  }, [router])
 
   // Already signed in (or just signed in): on to their home page
   useEffect(() => {
@@ -46,13 +57,18 @@ export function RealLoginView() {
     e.preventDefault()
     const db = supabase()
     if (!db) return
+    // An earlier try's message is over
+    toast.dismiss()
+    setPasswordError(null)
     setBusy(true)
     try {
       if (mode === "signIn") {
         const { error } = await db.auth.signInWithPassword({ email: form.email.trim(), password: form.password })
-        if (error) toast.error(/confirm/i.test(error.message) ? t("auth.notConfirmed") : t("auth.wrongLogin"))
+        if (!error) setAccepted(true)
+        else toast.error(connectionProblem(error, t) ?? (/confirm/i.test(error.message) ? t("auth.notConfirmed") : t("auth.wrongLogin")))
       } else if (mode === "signUp") {
-        if (form.password.length < 8) return toast.error(t("auth.passwordShort"))
+        const wrong = passwordProblem(form.password, t)
+        if (wrong) return setPasswordError(wrong)
         const { data, error } = await db.auth.signUp({
           email: form.email.trim(),
           password: form.password,
@@ -61,11 +77,19 @@ export function RealLoginView() {
             data: { name: form.name.trim(), role: form.role, company: form.company.trim(), title: form.title.trim() },
           },
         })
-        if (error) toast.error(error.message || t("auth.failed"))
+        if (error) {
+          const code = codeOf(error)
+          if (code === "user_already_exists" || code === "email_exists") toast.error(t("auth.emailTaken"))
+          else if (code === "weak_password" || /password/i.test(error.message)) setPasswordError(refusedPassword(error, t))
+          else toast.error(connectionProblem(error, t) ?? (error.message || t("auth.failed")))
+        }
         // With email confirmation on, there's no session until they click the link
         else if (!data.session) toast.success(t("auth.checkEmail"), { duration: 10000 })
       } else {
-        await db.auth.resetPasswordForEmail(form.email.trim(), { redirectTo: emailLink("/reset-password") })
+        const { error } = await db.auth.resetPasswordForEmail(form.email.trim(), { redirectTo: emailLink("/reset-password") })
+        // No connection, or too many tries from here. (Limits on one address aren't shown: that would tell who has an account)
+        const problem = codeOf(error) === "over_email_send_rate_limit" ? null : connectionProblem(error, t)
+        if (problem) return toast.error(problem)
         toast.success(t("auth.linkSent"), { duration: 10000 })
         setMode("signIn")
       }
@@ -83,6 +107,20 @@ export function RealLoginView() {
 
   if (!BACKEND_READY) return <NotSetUp />
 
+  // Signed in, and on the way to their home page: say so at once instead of leaving the form there while their data
+  // loads. (If it couldn't load, there's no account to show, so the form comes back with the error)
+  const couldNotLoad = status === "signedIn" && (!user || user.role === "GUEST")
+  if ((accepted || signedInAs) && !couldNotLoad)
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center" role="status">
+        <Logo size={56} />
+        <p className="text-lg font-medium">
+          <WithBrand text={t("auth.opening")} />
+        </p>
+        <LoaderCircleIcon className="size-6 animate-spin text-primary" />
+      </main>
+    )
+
   const title = mode === "signIn" ? t("auth.signInTitle") : mode === "signUp" ? t("auth.signUpTitle") : t("auth.forgotTitle")
 
   return (
@@ -96,6 +134,11 @@ export function RealLoginView() {
       </h1>
 
       <form onSubmit={submit} className="mt-6 w-full max-w-sm space-y-4 rounded-2xl border bg-card p-6 shadow-sm">
+        {failedLink && mode === (failedLink === "reset" ? "forgot" : "signIn") && (
+          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {failedLink === "reset" ? t("auth.resetLinkOver") : t("auth.linkOver")}
+          </p>
+        )}
         {GOOGLE_SIGN_IN && mode !== "forgot" && (
           <>
             <Button type="button" variant="outline" className="h-10 w-full" onClick={google}>
@@ -145,22 +188,31 @@ export function RealLoginView() {
         <Field label={t("auth.email")}>
           <Input required type="email" autoComplete="email" value={form.email} onChange={set("email")} className="h-10" />
         </Field>
-        {mode !== "forgot" && (
+        {mode === "signUp" && (
+          <PasswordField
+            label={t("auth.password")}
+            hint={t("auth.passwordShort")}
+            error={passwordError}
+            value={form.password}
+            onChange={(password) => {
+              setForm((f) => ({ ...f, password }))
+              setPasswordError(null)
+            }}
+          />
+        )}
+        {mode === "signIn" && (
           <Field
             label={t("auth.password")}
             aside={
-              mode === "signIn" && (
-                <button type="button" onClick={() => setMode("forgot")} className="text-xs text-primary hover:underline">
-                  {t("auth.forgot")}
-                </button>
-              )
+              <button type="button" onClick={() => setMode("forgot")} className="text-xs text-primary hover:underline">
+                {t("auth.forgot")}
+              </button>
             }
           >
             <Input
               required
               type="password"
-              autoComplete={mode === "signUp" ? "new-password" : "current-password"}
-              minLength={mode === "signUp" ? 8 : undefined}
+              autoComplete="current-password"
               value={form.password}
               onChange={set("password")}
               className="h-10"

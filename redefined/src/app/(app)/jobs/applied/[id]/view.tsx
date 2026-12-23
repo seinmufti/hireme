@@ -82,12 +82,12 @@ export function ApplicationView({ id }: { id: string }) {
               {((!application.withdrawnAt && stage !== "rejected") || thread) && (
                 <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   {!application.withdrawnAt && stage !== "rejected" && (
-                    <button type="button" className="text-blue-700 underline underline-offset-4 hover:text-blue-800" onClick={() => setWithdrawing(true)}>
+                    <button type="button" className="text-primary underline underline-offset-4 hover:text-primary/80" onClick={() => setWithdrawing(true)}>
                       {t("applications.withdrawShort")}
                     </button>
                   )}
                   {thread && (
-                    <Link href={`/inbox/${thread.id}`} className="text-blue-700 underline underline-offset-4 hover:text-blue-800">
+                    <Link href={`/inbox/${thread.id}`} className="text-primary underline underline-offset-4 hover:text-primary/80">
                       {t("applications.openConversation")}
                     </Link>
                   )}

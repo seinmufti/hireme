@@ -9,5 +9,5 @@ export function OverviewView() {
   const account = useRoleGuard(["SEEKER"])
   if (!account) return null
   // Keyed so switching accounts resets the form
-  return <SeekerProfile key={account.id} user={account} embedded />
+  return <SeekerProfile key={account.id} user={account} />
 }

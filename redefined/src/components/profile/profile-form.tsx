@@ -120,7 +120,7 @@ function ProfileDetails({ user }: { user: User }) {
                   <span className="text-muted-foreground">{t("profile.notAdded", { field: c.external ? c.label : c.label.toLowerCase() })}</span>
                 ) : c.href ? (
                   <a href={c.href} target={c.external ? "_blank" : undefined} rel="noreferrer" className="hover:underline">
-                    {c.value}
+                    <bdi>{c.value}</bdi>
                   </a>
                 ) : (
                   c.value

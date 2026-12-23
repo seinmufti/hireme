@@ -1,10 +1,11 @@
 "use client"
 
-import { CompanyLogo } from "@/components/company-logo"
 import { SaveJobButton } from "@/components/save-button"
-import { useLocationLabel, useTimeAgo } from "@/i18n/provider"
+import { useLocationLabel, useTimeAgo, useValueLabel } from "@/i18n/provider"
 import type { Job } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { JobCompanyLogo, useJobCompany } from "./job-company"
+import { useSalaryLabel } from "./job-meta"
 import { MatchRing } from "./match-ring"
 
 /**
@@ -28,7 +29,10 @@ export function JobRow({
 }) {
   const where = useLocationLabel()
   const timeAgo = useTimeAgo()
-  const details = [job.company, where(job.location), job.contractType].filter(Boolean).join(" · ")
+  const label = useValueLabel()
+  const company = useJobCompany()(job)
+  const salary = useSalaryLabel()(job.salary)
+  const details = [company, where(job.location), label(job.contractType)].filter(Boolean).join(" · ")
 
   if (compact) {
     return (
@@ -40,13 +44,14 @@ export function JobRow({
         className="flex w-64 shrink-0 cursor-pointer flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60 transition hover:-translate-y-0.5 hover:shadow-md"
       >
         <div className="flex items-start justify-between gap-2">
-          <CompanyLogo employerId={job.employerId} name={job.company} size={40} />
+          <JobCompanyLogo job={job} size={40} link={false} />
           {percent !== undefined && <MatchRing percent={percent} size={38} animate />}
         </div>
         <div className="min-w-0">
-          <p className="line-clamp-2 font-semibold leading-snug">{job.title}</p>
-          <p className="mt-1 truncate text-sm text-muted-foreground">{job.company}</p>
-          <p className="truncate text-sm text-muted-foreground">{where(job.location)}</p>
+          <p className="line-clamp-2 font-semibold leading-snug"><bdi>{job.title}</bdi></p>
+          <p className="mt-1 line-clamp-1 text-sm text-muted-foreground"><bdi>{company}</bdi></p>
+          <p className="line-clamp-1 text-sm text-muted-foreground">{where(job.location)}</p>
+          {salary && <p className="mt-1.5 line-clamp-1 text-sm font-medium">{salary}</p>}
         </div>
       </div>
     )
@@ -63,10 +68,11 @@ export function JobRow({
         active && "bg-card shadow-sm ring-1 ring-primary/25"
       )}
     >
-      <CompanyLogo employerId={job.employerId} name={job.company} size={44} />
+      <JobCompanyLogo job={job} size={44} link={false} />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate font-semibold", active && "text-primary")}>{job.title}</p>
-        <p className="truncate text-sm text-muted-foreground">{details}</p>
+        <p className={cn("line-clamp-2 font-semibold", active && "text-primary")}><bdi>{job.title}</bdi></p>
+        <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">{details}</p>
+        {salary && <p className="mt-0.5 line-clamp-1 text-sm font-medium">{salary}</p>}
       </div>
       <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">{timeAgo(job.createdAt)}</span>
       {percent !== undefined && <MatchRing percent={percent} size={40} animate />}

@@ -114,10 +114,10 @@ export function HeaderAccounts({ stacked, onPicked }: { stacked?: boolean; onPic
   const conversations = useStore((s) => s.conversations)
   const pathname = usePathname()
 
-  // Stay in the Inbox when switching between accounts that have one (job seekers and employers),
+  // Stay in the Inbox when switching between accounts that have one (everyone but guests),
   // and keep the open conversation if the new account is part of it. Otherwise go to the role's home.
   const destinationFor = (a: User) => {
-    if (pathname.startsWith("/inbox") && (a.role === "EMPLOYER" || a.role === "SEEKER")) {
+    if (pathname.startsWith("/inbox") && (a.role === "EMPLOYER" || a.role === "RECRUITER" || a.role === "SEEKER")) {
       const thread = conversations.find((c) => pathname === `/inbox/${c.id}`)
       return thread && (thread.employerId === a.id || thread.seekerId === a.id) ? pathname : "/inbox"
     }

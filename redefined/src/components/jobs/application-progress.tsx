@@ -19,7 +19,8 @@ function stepDates(application: Application, thread: Conversation | undefined): 
     pending: application.createdAt,
     viewed: application.viewedAt,
     shortlisted: d.Shortlisted,
-    contacted: d.Contacted ?? thread?.createdAt,
+    // A question from the job seeker isn't the employer contacting them
+    contacted: d.Contacted ?? (thread?.askedBySeeker ? undefined : thread?.createdAt),
     interview: d.Interview,
     accepted: d.Accepted,
     rejected: d["Not selected"],

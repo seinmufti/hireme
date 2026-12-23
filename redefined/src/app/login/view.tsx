@@ -143,7 +143,8 @@ function Accounts() {
         onCreated={(role) => {
           setCreating(null)
           // New job seekers go straight to editing their portfolio
-          router.push(role === "SEEKER" ? "/overview?edit=1" : homeFor(role))
+          // Straight to the first thing to do: the CV, or the first job post
+          router.push(role === "SEEKER" ? "/overview?edit=1" : role === "EMPLOYER" ? "/jobs/new" : homeFor(role))
         }}
       />
     </main>

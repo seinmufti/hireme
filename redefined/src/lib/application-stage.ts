@@ -12,10 +12,10 @@ export function seekerStage(application: Application, job: Pick<Job, "id" | "emp
   if (status === "Not selected") return "rejected"
   if (status === "Accepted") return "accepted"
   if (status === "Interview") return "interview"
-  // The employer wrote to them about this job (or, in older conversations without a job, at all)
+  // The employer wrote to them (an applicant's own question doesn't count) about this job (or, in older conversations without a job, at all)
   const messaged =
     !!job &&
-    conversations.some((c) => c.employerId === job.employerId && c.seekerId === application.seekerId && (!c.jobId || c.jobId === job.id))
+    conversations.some((c) => !c.askedBySeeker && c.employerId === job.employerId && c.seekerId === application.seekerId && (!c.jobId || c.jobId === job.id))
   if (status === "Contacted" || messaged) return "contacted"
   if (status === "Shortlisted") return "shortlisted"
   if (application.viewedAt) return "viewed"

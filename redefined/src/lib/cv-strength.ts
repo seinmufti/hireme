@@ -42,6 +42,8 @@ type CvUser = Pick<User, "photoId" | "title" | "phone" | "email" | "city" | "lin
 type Check<K> = { key: K; target: CvTarget; done: boolean }
 
 const score = <K>(checks: Check<K>[], skip: K[]) => ({
+  done: checks.filter((c) => c.done).length,
+  total: checks.length,
   percent: Math.round((checks.filter((c) => c.done).length / checks.length) * 100),
   // `skip`: not suggested here (they still count), e.g. the photo, which has its own pencil on the CV page
   next: checks.find((c) => !c.done && !skip.includes(c.key)) ?? null,
@@ -94,4 +96,11 @@ export function cvStrength(user: CvUser, p: TalentInput | null, skip: StrengthCh
     { key: "linkedin", target: "personal", done: !!user.linkedin?.trim() },
   ]
   return score(checks, skip)
+}
+
+/** One measure of the CV: completeness and strength together, every check counting the same. */
+export function cvScore(user: CvUser, p: TalentInput | null) {
+  const a = cvCompleteness(user, p)
+  const b = cvStrength(user, p)
+  return Math.round(((a.done + b.done) / (a.total + b.total)) * 100)
 }

@@ -54,7 +54,7 @@ function Button({
   )
 }
 
-/** Every Edit button and link: blue and underlined, like a link (use with variant "ghost") */
-const EDIT_LINK = "text-blue-700 underline underline-offset-4 hover:bg-blue-50 hover:text-blue-800"
+/** Every Edit button and link: in the brand colour and underlined, like a link (use with variant "ghost") */
+const EDIT_LINK = "text-primary underline underline-offset-4 hover:bg-brand-soft hover:text-primary/80"
 
 export { Button, buttonVariants, EDIT_LINK }

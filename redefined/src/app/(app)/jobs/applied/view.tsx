@@ -4,10 +4,9 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArchiveIcon, ChevronDownIcon } from "lucide-react"
 import { toast } from "sonner"
-import { CompanyLink } from "@/components/company-link"
-import { CompanyLogo } from "@/components/company-logo"
+import { JobCompanyLogo, JobCompanyName } from "@/components/jobs/job-company"
 import { ApplicationProgress } from "@/components/jobs/application-progress"
-import { WithdrawDialog } from "@/components/jobs/applications"
+import { AskEmployerButton, WithdrawDialog } from "@/components/jobs/applications"
 import { RelatedJobs } from "@/components/jobs/job-detail"
 import { useMyTalent } from "@/lib/use-my-talent"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -121,11 +120,11 @@ export function MyApplicationsView() {
               {shown.map(({ application, job, stage }, i) => (
                 <li key={application.id} className={cn(i > 0 && "border-t border-border/60")}>
                   <button type="button" onClick={() => setOpenId(application.id)} className="flex w-full items-center gap-4 px-5 py-4 text-start transition hover:bg-muted/50">
-                    <CompanyLogo employerId={job.employerId} name={job.company} size={44} />
+                    <JobCompanyLogo job={job} size={44} link={false} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{job.title}</span>
+                      <span className="line-clamp-2 font-semibold"><bdi>{job.title}</bdi></span>
                       <span className="block truncate text-sm text-muted-foreground">
-                        {job.company}
+                        <JobCompanyName job={job} link={false} />
                         {locationLabel(job.location) && ` · ${locationLabel(job.location)}`}
                       </span>
                       {/* How far it got, as a thin bar */}
@@ -165,14 +164,12 @@ export function MyApplicationsView() {
                       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-1 lg:w-80 lg:shrink-0">
                         <div className="flex min-w-0 items-center gap-3">
                           <span className="w-8 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">#{number}</span>
-                          <CompanyLink employerId={job.employerId} label={job.company} className="shrink-0">
-                        <CompanyLogo employerId={job.employerId} name={job.company} size={40} />
-                      </CompanyLink>
+                          <JobCompanyLogo job={job} size={40} />
                           <div className="min-w-0">
                             <Link href={`/jobs/applied/${application.id}`} className="font-medium hover:underline">
                               {job.title}
                             </Link>
-                            <p className="truncate text-sm text-muted-foreground"><CompanyLink employerId={job.employerId}>{job.company}</CompanyLink>
+                            <p className="truncate text-sm text-muted-foreground"><JobCompanyName job={job} />
                           {locationLabel(job.location) && ` · ${locationLabel(job.location)}`}
                         </p>
                             <p className="text-xs text-muted-foreground">{t("applications.appliedAgo", { time: timeAgo(application.createdAt) })}</p>
@@ -194,7 +191,7 @@ export function MyApplicationsView() {
                       {!application.reinstateRequest ? (
                         <button
                           type="button"
-                          className="mt-3 text-sm text-blue-700 underline underline-offset-4 hover:text-blue-800"
+                          className="mt-3 text-sm text-primary underline underline-offset-4 hover:text-primary/80"
                           onClick={() => {
                             setBackMessage("")
                             setAskingBack(application.id)
@@ -245,7 +242,7 @@ export function MyApplicationsView() {
                 job && (
                   <p className="text-sm">
                     <span className="font-medium">{job.title}</span>
-                    <span className="text-muted-foreground"> · {job.company}</span>
+                    <span className="text-muted-foreground"> · <JobCompanyName job={job} link={false} /></span>
                   </p>
                 )
               )
@@ -288,10 +285,12 @@ export function MyApplicationsView() {
               <Link href={`/jobs?job=${opened.job.id}`} className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-full")}>
                 {t("applications.viewJob")}
               </Link>
-              {opened.thread && (
+              {opened.thread ? (
                 <Link href={`/inbox/${opened.thread.id}`} className={cn(buttonVariants(), "h-10 rounded-full")}>
                   {t("applications.openConversation")}
                 </Link>
+              ) : (
+                !opened.application.withdrawnAt && <AskEmployerButton job={opened.job} className="h-10 rounded-full" />
               )}
               {opened.stage !== "rejected" && !opened.application.withdrawnAt && (
                 <button type="button" className="ms-auto text-sm text-muted-foreground underline-offset-4 hover:text-red-600 hover:underline" onClick={() => setWithdrawing(opened.application.id)}>
@@ -305,9 +304,9 @@ export function MyApplicationsView() {
         {opened && (
           <div className="space-y-6 p-5">
             <div className="flex items-center gap-3">
-              <CompanyLogo employerId={opened.job.employerId} name={opened.job.company} size={48} />
+              <JobCompanyLogo job={opened.job} size={48} />
               <div className="min-w-0">
-                <p className="truncate font-semibold">{opened.job.company}</p>
+                <p className="truncate font-semibold"><JobCompanyName job={opened.job} /></p>
                 <p className="text-sm text-muted-foreground">
                   {t("applications.appliedAgo", { time: timeAgo(opened.application.createdAt) })}
                   {!takesApplications(opened.job) && ` · ${t("applications.jobClosed")}`}

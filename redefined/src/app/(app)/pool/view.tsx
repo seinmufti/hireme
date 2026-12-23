@@ -5,6 +5,7 @@ import { PoolBrowser } from "@/components/pool/pool-browser"
 import type { PoolTalent } from "@/lib/filters"
 import { toPoolTalent } from "@/lib/pool-talent"
 import { listingMissing, useStore } from "@/lib/store"
+import { HIREME } from "@/lib/jobs"
 import { useRoleGuard } from "@/lib/use-role-guard"
 
 export function PoolView() {
@@ -33,7 +34,7 @@ export function PoolView() {
   return (
     <PoolBrowser
       talents={pool}
-      viewer={{ role: viewer.role, name: viewer.name, title: viewer.title, company: viewer.company }}
+      viewer={{ role: viewer.role, name: viewer.name, title: viewer.title, company: viewer.role === "RECRUITER" ? HIREME : viewer.company }}
     />
   )
 }

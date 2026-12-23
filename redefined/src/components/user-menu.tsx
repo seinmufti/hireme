@@ -53,10 +53,7 @@ export function UserMenu({ user, links, unread = 0, canMessage }: { user: User; 
             <UserIcon className="size-4" />
           </span>
         ) : (
-          <span className="relative block">
-            <ProfilePhoto photoId={user.photoId} name={user.name} color={user.avatarColor} size={34} />
-            {unread > 0 && <span className="absolute -top-0.5 -end-0.5 size-3 rounded-full border-2 border-background bg-primary" aria-hidden />}
-          </span>
+          <ProfilePhoto photoId={user.photoId} name={user.name} color={user.avatarColor} size={34} />
         )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 gap-0 p-0">

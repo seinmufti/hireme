@@ -32,8 +32,8 @@ const KIND_ICON = {
 const KIND_STYLE = {
   match: "bg-emerald-50 text-emerald-700",
   follow: "bg-muted text-foreground",
-  viewed: "bg-blue-50 text-blue-700",
-  status: "bg-violet-50 text-violet-700",
+  viewed: "bg-muted text-foreground",
+  status: "bg-brand-soft text-primary",
   rejected: "bg-red-50 text-red-600",
   applied: "bg-emerald-50 text-emerald-700",
   withdrawn: "bg-muted text-foreground",

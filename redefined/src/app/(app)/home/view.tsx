@@ -5,9 +5,9 @@ import Link from "next/link"
 import { ArrowRightIcon } from "lucide-react"
 import { AboutUs, CompaniesCarousel, ContactUs } from "@/components/home/home-sections"
 import { HomeSearch } from "@/components/home/home-search"
-import { JobDetail } from "@/components/jobs/job-detail"
+import { CompleteCvNudge } from "@/components/jobs/complete-cv-nudge"
+import { JobSheet } from "@/components/jobs/job-detail"
 import { JobRow } from "@/components/jobs/job-row"
-import { Sheet } from "@/components/ui/sheet"
 import { useT } from "@/i18n/provider"
 import { takesApplications } from "@/lib/jobs"
 import { matchingJobs, matchPercent } from "@/lib/matching"
@@ -58,6 +58,8 @@ export function HomeView() {
         <HomeSearch />
       </section>
 
+      {!talent && <CompleteCvNudge />}
+
       {/* Picked for them: their best matches, in a row */}
       {picked.length > 0 && (
         <section className="space-y-4">
@@ -87,9 +89,7 @@ export function HomeView() {
       <ContactUs />
 
       {/* A job, over the page */}
-      <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)} title={open?.title}>
-        {open && <JobDetail key={open.id} job={open} viewer={user} talent={talent} pane />}
-      </Sheet>
+      <JobSheet job={open} viewer={user} talent={talent} onClose={() => setOpenId(null)} />
     </div>
   )
 }

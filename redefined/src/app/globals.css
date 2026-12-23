@@ -131,6 +131,8 @@
     padding-right: env(safe-area-inset-right);
   }
   html {
+    /* Room for the scrollbar on every page, so short and long pages line up when switching tabs */
+    scrollbar-gutter: stable;
     @apply font-sans;
   }
   /* Arabic and Kurdish: an Arabic-script font first; Latin words and numbers fall back to Geist */

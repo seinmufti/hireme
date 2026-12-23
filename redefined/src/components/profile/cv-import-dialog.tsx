@@ -174,7 +174,10 @@ export function CvImportButton<P extends object, T extends object>({
   profile,
   portfolio,
   onApply,
+  primary,
 }: {
+  /** The main button, where importing is the first choice */
+  primary?: boolean
   profile: P
   portfolio: T
   onApply: (next: { profile: P; portfolio: T }, needsLook: string[]) => void
@@ -249,7 +252,8 @@ export function CvImportButton<P extends object, T extends object>({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant={primary ? "default" : "outline"}
+        className={primary ? "h-11 rounded-full px-6" : undefined}
         onClick={() => {
           setStep({ kind: "pick" })
           setOpen(true)

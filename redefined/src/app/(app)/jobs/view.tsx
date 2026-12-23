@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { JobBrowser } from "@/components/jobs/job-browser"
-import { JobDetail } from "@/components/jobs/job-detail"
+import { CompleteCvNudge } from "@/components/jobs/complete-cv-nudge"
+import { JobSheet } from "@/components/jobs/job-detail"
 import { JobRow } from "@/components/jobs/job-row"
-import { Sheet } from "@/components/ui/sheet"
 import { matchPercent } from "@/lib/matching"
 import { useT } from "@/i18n/provider"
 import { ANYONE } from "@/lib/options"
@@ -85,6 +85,7 @@ function SplitResults({
 
   return (
     <>
+      {isSeeker && !talent && <CompleteCvNudge />}
       {results.length === 0 ? (
         <div className="rounded-3xl bg-card px-6 py-16 text-center shadow-sm ring-1 ring-border/60">
           <p className="text-lg font-medium">{t("jobs.noResults")}</p>
@@ -101,9 +102,7 @@ function SplitResults({
           ))}
         </div>
       )}
-      <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)} title={open?.title}>
-        {open && <JobDetail key={open.id} job={open} viewer={viewer} talent={talent} pane />}
-      </Sheet>
+      <JobSheet job={open} viewer={viewer} talent={talent} onClose={() => setOpenId(null)} />
     </>
   )
 }

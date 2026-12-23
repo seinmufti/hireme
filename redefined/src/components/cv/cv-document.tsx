@@ -409,7 +409,7 @@ function Header({ person, t, age, forEmployer }: { person: CvPerson; t: CvTalent
               {items.map((it, i) => (
                 <span key={i} className="inline-flex items-center gap-[1.5mm]">
                   <it.icon className="size-[3.2mm] shrink-0" style={{ color: ACCENT }} />
-                  {it.text}
+                  <bdi>{it.text}</bdi>
                 </span>
               ))}
             </div>

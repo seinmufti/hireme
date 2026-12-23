@@ -33,7 +33,7 @@ export function ActionsPanel() {
         <ul className="p-1.5">
           {actions.map((a) => (
             <li key={a.href}>
-              <Link href={a.href} className={"flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-sm text-blue-700 hover:bg-muted"}>
+              <Link href={a.href} className={"flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-sm text-primary hover:bg-muted"}>
                 <a.icon className="mt-0.5 size-4 shrink-0" />
                 <span className="flex-1 leading-snug underline underline-offset-4">{a.label}</span>
               </Link>
@@ -41,10 +41,10 @@ export function ActionsPanel() {
           ))}
           {/* Who opened your CV, in a window */}
           <li>
-            <button type="button" onClick={() => setViewersOpen(true)} className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm text-blue-700 hover:bg-muted">
+            <button type="button" onClick={() => setViewersOpen(true)} className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm text-primary hover:bg-muted">
               <EyeIcon className="mt-0.5 size-4 shrink-0" />
               <span className="flex-1 leading-snug underline underline-offset-4">{t("home.viewers")}</span>
-              {viewers.length > 0 && <span className="rounded-full bg-blue-50 px-2 text-xs font-medium text-blue-800 tabular-nums">{viewers.length}</span>}
+              {viewers.length > 0 && <span className="rounded-full bg-brand-soft px-2 text-xs font-medium text-primary tabular-nums">{viewers.length}</span>}
             </button>
           </li>
         </ul>

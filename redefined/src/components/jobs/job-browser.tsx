@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { JOB_CITIES, jobMatchesQuery, locationValue, takesApplications } from "@/lib/jobs"
 import { matchingJobs, matchPercent, type MatchableTalent } from "@/lib/matching"
-import { CONTRACT_TYPES, JOB_CATEGORIES, type Role } from "@/lib/options"
+import { CONTRACT_TYPES, JOB_CATEGORIES, postsJobs, type Role } from "@/lib/options"
 import { useStore } from "@/lib/store"
 import type { Job } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -57,7 +57,7 @@ function buildDefs(jobs: Job[], t: Translate): Def[] {
       ],
       value: (j) => locationValue(j.location),
     },
-    { key: "contract", label: t("jobs.filterContract"), mode: "any", options: plain(CONTRACT_TYPES), value: (j) => j.contractType },
+    { key: "contract", label: t("jobs.filterContract"), mode: "any", options: CONTRACT_TYPES.map((v) => ({ value: v, label: t.dynamic(`jobs.values.${v}`, v) })), value: (j) => j.contractType },
   ]
 }
 
@@ -262,7 +262,7 @@ export function JobBrowser({
           </p>
         </div>
 
-        {/* One search, the filters behind one button */}
+        {/* One search; the filters under it on wide screens, behind one button on smaller ones */}
         <div className="flex gap-2">
           <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-card px-4 shadow-sm ring-1 ring-border/70 focus-within:ring-primary/40">
             <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -282,13 +282,31 @@ export function JobBrowser({
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="relative flex h-12 shrink-0 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium shadow-sm ring-1 ring-border/70 hover:bg-muted"
+            className="relative flex h-12 shrink-0 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium shadow-sm ring-1 ring-border/70 hover:bg-muted lg:hidden"
           >
             <SlidersHorizontalIcon className="size-4" /> <span className="hidden sm:inline">{t("jobs.filters")}</span>
             {filterCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-primary-foreground tabular-nums">{filterCount}</span>}
           </button>
         </div>
-        {(hasFilters || companyId) && <div className="flex flex-wrap items-center gap-2">{chips}</div>}
+        <div className="hidden flex-wrap items-center gap-2 lg:flex">
+          {defs.map((def) => (
+            <FilterDropdown
+              key={def.key}
+              def={def}
+              countLabel={t("jobs.countLabel")}
+              selected={state[def.key] ?? []}
+              counts={countsFor(def)}
+              onChange={(values) => setState((s) => ({ ...s, [def.key]: values }))}
+            />
+          ))}
+          {isSeeker && (
+            <Button variant="outline" size="sm" aria-pressed={onlySaved} onClick={() => setOnlySaved((v) => !v)} className={cn("h-8", onlySaved && "border-primary/50 bg-brand-soft text-primary hover:bg-brand-soft")}>
+              <HeartIcon className={cn(onlySaved && "fill-current")} /> {t("common.savedForLater")}
+            </Button>
+          )}
+          <div className="ms-auto">{sortSelect}</div>
+        </div>
+        {hasFilters && <div className="flex flex-wrap items-center gap-2">{chips}</div>}
 
         {showWelcome && (
           <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-emerald-950 ring-1 ring-emerald-200">
@@ -388,7 +406,7 @@ export function JobBrowser({
         <div className={cn(compact && "flex flex-wrap items-baseline gap-x-3")}>
           <h1 className="text-2xl font-semibold tracking-tight">{title ?? t("jobs.title")}</h1>
         </div>
-        {role === "EMPLOYER" && (
+        {postsJobs(role) && (
           <div className="flex gap-2">
             <Link href="/jobs/mine" className={buttonVariants({ variant: "outline" })}>
               <BriefcaseIcon /> {t("jobs.myPosts")}

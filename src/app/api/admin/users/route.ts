@@ -92,7 +92,7 @@ async function createRecruiter({ db, permissions }: Access, input: { name?: unkn
 
   const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } })
   if (error || !data.user)
-    return error?.code === "email_exists" ? fail(400, "There's already an account with this email.") : fail(500, error?.message || "Couldn't create the account.")
+    return error?.code === "email_exists" ? fail(400, "There's already an account with this email.") : fail(error?.code === "weak_password" || error?.code === "validation_failed" ? 400 : 500, error?.message || "Couldn't create the account.")
   // The database makes every new account a job seeker; this one becomes a recruiter
   const { data: profile, error: failed } = await db
     .from("profiles")

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { useMemo, useState } from "react"
 import { BookmarkIcon, EyeIcon, SearchIcon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { type Role } from "@/lib/options"
+import { postsJobs, type Role } from "@/lib/options"
 import { useT } from "@/i18n/provider"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -30,7 +30,7 @@ export function PoolBrowser({
 }) {
   const t = useT()
   const sorts = SORTS.map((s) => ({ value: s.value, label: t(s.key) }))
-  const canMessage = viewer.role === "EMPLOYER"
+  const canMessage = postsJobs(viewer.role)
   const defs = useMemo(() => buildFilters(talents), [talents])
   const [state, setState] = useState<FilterState>({})
   const [query, setQuery] = useState("")

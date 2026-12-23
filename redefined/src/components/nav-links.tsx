@@ -5,10 +5,10 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
-/** The link for the current page: the longest match, so /jobs/applied lights up Applications, not Jobs. */
+/** The link for the current page: the longest match, so /jobs/applied lights up Applications, not Jobs. Posting a job is part of My jobs. */
 export const activeHref = (pathname: string, links: NavLink[]) =>
   links
-    .filter((l) => pathname === l.href || pathname.startsWith(l.href + "/"))
+    .filter((l) => (pathname === "/jobs/new" && l.href === "/jobs/mine") || pathname === l.href || pathname.startsWith(l.href + "/"))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href
 
 export type NavLink = { href: string; label: string; icon: ComponentType<{ className?: string }>; badge?: number }

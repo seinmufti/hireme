@@ -5,6 +5,7 @@ import { MatchRing } from "@/components/jobs/match-ring"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useT } from "@/i18n/provider"
 import { matchDetails, matchPercent, type MatchableTalent } from "@/lib/matching"
+import { postsJobs } from "@/lib/options"
 import { useStore } from "@/lib/store"
 import type { Job } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -18,7 +19,7 @@ export function JobMatchTags({ talent, className }: { talent: MatchableTalent; c
   const t = useT()
   const me = useStore((s) => s.users.find((u) => u.id === s.currentUserId))
   const allJobs = useStore((s) => s.jobs)
-  if (me?.role !== "EMPLOYER") return null
+  if (!me || !postsJobs(me.role)) return null
   const mine = allJobs
     // Every job they haven't closed (also ones past their last day, which they may reopen)
     .filter((j) => j.employerId === me.id && j.open)

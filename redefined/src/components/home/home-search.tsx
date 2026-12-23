@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { MapPinIcon, SearchIcon } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useT } from "@/i18n/provider"
+import { useT, useValueLabel } from "@/i18n/provider"
 import { JOB_CITIES } from "@/lib/jobs"
 
 const ANY = "any"
@@ -16,6 +16,7 @@ const ANY = "any"
  */
 export function HomeSearch() {
   const t = useT()
+  const label = useValueLabel()
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [location, setLocation] = useState(ANY)
@@ -34,8 +35,8 @@ export function HomeSearch() {
   }
   const quick = [
     { label: t("jobs.remote"), href: "/jobs?location=Remote" },
-    { label: "Full-time", href: "/jobs?contract=Full-time" },
-    { label: "Part-time", href: "/jobs?contract=Part-time" },
+    { label: label("Full-time"), href: "/jobs?contract=Full-time" },
+    { label: label("Part-time"), href: "/jobs?contract=Part-time" },
     { label: "Erbil", href: "/jobs?location=Erbil" },
     { label: t("jobs.form.onSite"), href: "/jobs?location=OnSite" },
   ]

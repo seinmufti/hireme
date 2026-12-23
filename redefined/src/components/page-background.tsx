@@ -1,7 +1,7 @@
 import { ParticleField } from "@/components/particle-field"
 
 /**
- * The quiet moving background behind every page (Redefined): a few faint dots in the logo's colours drifting and
+ * The quiet moving background behind the sign-in page (Redefined): a few faint dots in the logo's colours drifting and
  * linking up (see ParticleField). It sits behind the content. Decoration only; hidden when printing, still for people
  * who prefer less motion.
  */
