@@ -50,4 +50,5 @@ next-env.d.ts
 # HireMe Redefined (its own app in redefined/)
 /redefined/node_modules/
 /redefined/.next/
+/redefined/.next-live/
 /redefined/next-env.d.ts

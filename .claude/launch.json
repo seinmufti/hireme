@@ -46,6 +46,17 @@
         "3004"
       ],
       "port": 3004
+    },
+    {
+      "name": "hireme-redefined-live",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "redefined",
+        "run",
+        "dev:live"
+      ],
+      "port": 3005
     }
   ]
 }

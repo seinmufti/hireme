@@ -22,5 +22,5 @@ export async function GET(request: NextRequest) {
     const { error } = await db.auth.verifyOtp({ type, token_hash: tokenHash })
     if (!error) return goTo(`${base}${safeNext}`)
   }
-  return goTo(`${base}/login?error=link`)
+  return goTo(`${base}/login?error=${type === "recovery" ? "reset" : "link"}`)
 }

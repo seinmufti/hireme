@@ -19,7 +19,7 @@ import {
   type CvImport,
   type ImportConflict,
 } from "@/lib/cv-import"
-import { IS_DEMO } from "@/lib/mode"
+import { API_BASE, IS_DEMO } from "@/lib/mode"
 import { useCurrentUser } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -230,7 +230,7 @@ export function CvImportButton<P extends object, T extends object>({
       const body = new FormData()
       body.append("file", file)
       const started = Date.now()
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/cv-import`, { method: "POST", body })
+      const res = await fetch(`${API_BASE}/api/cv-import`, { method: "POST", body })
       const data = await res.json().catch(() => null)
       if (res.status === 429) throw new Error(t("cvImport.limitReached"))
       if (!res.ok || !data?.cv) throw new Error(data?.error ?? t("cvImport.failed"))

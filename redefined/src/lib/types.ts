@@ -168,6 +168,7 @@ export type Job = {
   deadline: string // "YYYY-MM-DD": the last day to apply; after it the job no longer takes applications
   salary: Salary | null // optional; null when the employer didn't give one
   languages?: string[] // languages the job needs (LANGUAGES values); missing on jobs posted before this existed
+  moreEducation?: { level: string; field: string }[] // other educations the job also accepts (added on the official site; kept and shown here)
   education?: { level: string; field: string } // the lowest EDUCATION level needed, and the field of study ("" for any)
   certifications?: string[] // licenses and certificates the job asks for (optional)
   requirements?: JobRequirements // who the job is for (each optional)

@@ -4,18 +4,19 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowLeftIcon, KeyRoundIcon, LoaderCircleIcon, MailIcon } from "lucide-react"
 import { toast } from "sonner"
+import { PasswordField } from "@/components/password-field"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useT } from "@/i18n/provider"
-import { BASE_PATH, IS_DEMO } from "@/lib/mode"
+import { IS_DEMO, emailLink } from "@/lib/mode"
+import { connectionProblem, needsNewSession, passwordProblem, refusedPassword } from "@/lib/password-problem"
 import { useStore } from "@/lib/store"
 import { supabase } from "@/lib/supabase/client"
 import { useRoleGuard } from "@/lib/use-role-guard"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // The confirmation links in the email-change emails go through HireMe's own address, then back here
-const emailLink = (next: string) => `${window.location.origin}${BASE_PATH}/auth/confirm?next=${encodeURIComponent(next)}`
 
 // The sign-in details of the account: the email it signs in with and the password. (The email and phone
 // shown on the CV are edited with the CV, and can differ.) The demo has no sign-in, so there the email is
@@ -41,6 +42,8 @@ export function AccountView() {
   const [current, setCurrent] = useState("")
   const [password, setPassword] = useState("")
   const [repeat, setRepeat] = useState("")
+  // Why the password can't change, under the field it's about
+  const [problem, setProblem] = useState<{ field: "current" | "new" | "repeat"; text: string } | null>(null)
   const [savingPassword, setSavingPassword] = useState(false)
   if (!user) return null
 
@@ -66,23 +69,33 @@ export function AccountView() {
     }
   }
 
+  const errorOf = (field: "current" | "new" | "repeat") => (problem?.field === field ? problem.text : null)
+  const type = (set: (value: string) => void) => (value: string) => {
+    set(value)
+    setProblem(null)
+  }
+
   const changePassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (password.length < 8) return toast.error(t("auth.passwordShort"))
-    if (password !== repeat) return toast.error(t("account.passwordsDiffer"))
+    const wrong = passwordProblem(password, t) ?? (password === current ? t("auth.passwordSame") : null)
+    if (wrong) return setProblem({ field: "new", text: wrong })
+    if (password !== repeat) return setProblem({ field: "repeat", text: t("account.passwordsDiffer") })
     const db = supabase()
     if (!db) return toast.error(t("auth.failed"))
+    setProblem(null)
     setSavingPassword(true)
     try {
       // The current password first, so someone at an unlocked computer can't change it
       const check = await db.auth.signInWithPassword({ email: currentEmail, password: current })
-      if (check.error) return toast.error(t("account.wrongPassword"))
+      if (check.error) return setProblem({ field: "current", text: connectionProblem(check.error, t) ?? t("account.wrongPassword") })
       const { error } = await db.auth.updateUser({ password })
-      if (error) return toast.error(error.message || t("auth.failed"))
+      if (error) return setProblem({ field: "new", text: needsNewSession(error) ? t("auth.signInAgain") : refusedPassword(error, t) })
       toast.success(t("account.passwordSaved"))
       setCurrent("")
       setPassword("")
       setRepeat("")
+    } catch (error) {
+      setProblem({ field: "new", text: refusedPassword(error, t) })
     } finally {
       setSavingPassword(false)
     }
@@ -125,19 +138,10 @@ export function AccountView() {
           <p className="text-sm text-muted-foreground">{IS_DEMO ? t("account.demoNoPassword") : t("account.passwordHint")}</p>
         </div>
         <fieldset disabled={IS_DEMO} className="space-y-4 disabled:opacity-60">
-          <div className="space-y-1.5">
-            <Label htmlFor="current-password">{t("account.currentPassword")}</Label>
-            <Input id="current-password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} className="h-10" />
-          </div>
+          <PasswordField label={t("account.currentPassword")} autoComplete="current-password" error={errorOf("current")} value={current} onChange={type(setCurrent)} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="new-password">{t("auth.newPassword")}</Label>
-              <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} className="h-10" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="repeat-password">{t("account.repeatPassword")}</Label>
-              <Input id="repeat-password" type="password" autoComplete="new-password" minLength={8} required value={repeat} onChange={(e) => setRepeat(e.target.value)} className="h-10" />
-            </div>
+            <PasswordField label={t("auth.newPassword")} error={errorOf("new")} value={password} onChange={type(setPassword)} />
+            <PasswordField label={t("account.repeatPassword")} error={errorOf("repeat")} value={repeat} onChange={type(setRepeat)} />
           </div>
           <Button type="submit" disabled={savingPassword}>
             {savingPassword && <LoaderCircleIcon className="animate-spin" />} {t("auth.savePassword")}

@@ -20,6 +20,7 @@ import { HIREME, takesApplications } from "@/lib/jobs"
 import { SEEKER_STAGES, seekerStage, type SeekerStage } from "@/lib/application-stage"
 import { APPLICATION_STATUSES } from "@/lib/options"
 import { toPoolTalent } from "@/lib/pool-talent"
+import { IS_DEMO } from "@/lib/mode"
 import { listingMissing, useStore } from "@/lib/store"
 import type { Application, Conversation, Job, User } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -175,6 +176,8 @@ export function AskEmployerButton({ job, size, className }: { job: Job; size?: "
         <MessageSquareTextIcon /> {t("applications.openConversation")}
       </Link>
     )
+  // Live: the employer writes first (the database only lets them start a conversation)
+  if (!IS_DEMO) return null
   return (
     <>
       <Button type="button" variant="outline" size={size} className={className} onClick={() => setOpen(true)}>

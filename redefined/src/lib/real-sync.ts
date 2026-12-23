@@ -1,5 +1,6 @@
 "use client"
 
+import { API_BASE } from "@/lib/mode"
 import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js"
 import { toast } from "sonner"
 import { create } from "zustand"
@@ -233,7 +234,7 @@ async function save(prev: Data, next: Data) {
         if (t.key === "notifications")
           for (const [id, o] of added)
             if (o.userId !== uid)
-              fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/notify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {})
+              fetch(`${API_BASE}/api/notify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {})
       }
       for (const [id, o] of changed) {
         const res = await db.from(t.table).update({ ...t.columns(o), data: data(o) }).eq("id", id)

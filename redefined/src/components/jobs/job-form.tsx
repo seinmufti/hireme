@@ -1,5 +1,6 @@
 "use client"
 
+import { API_BASE } from "@/lib/mode"
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, LoaderCircleIcon, SparklesIcon, XIcon } from "lucide-react"
@@ -263,8 +264,7 @@ export function JobForm({ job, from, forCompany }: { job?: Job; from?: Job; /** 
     if (!before.trim()) return toast.error(t("jobs.form.writeFirst"))
     setRefining(true)
     try {
-      const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
-      const res = await fetch(`${base}/api/refine-job`, {
+      const res = await fetch(`${API_BASE}/api/refine-job`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: value.title, description: before }),

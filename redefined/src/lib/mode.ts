@@ -15,3 +15,13 @@ export const GOOGLE_SIGN_IN = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "1"
 
 /** Where the app lives: "" or "/demo" locally; "/hireme" or "/hireme/demo" deployed. */
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
+
+/**
+ * The live version uses the official site's server routes (/api), at the same address: the CV import, "Improve wording",
+ * notification emails. So the secret keys stay in that one deployment. The demo has its own.
+ */
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? BASE_PATH
+
+/** The official site. Links in HireMe's emails open its /auth/confirm, which signs the person in and brings them back here. */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://nordlyssolutions.com/hireme").replace(/\/$/, "")
+export const emailLink = (next = "/login") => `${SITE_URL}/auth/confirm?next=${encodeURIComponent(`/redefined${next}`)}`
