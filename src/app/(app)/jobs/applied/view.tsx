@@ -6,8 +6,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArchiveIcon, ChevronDownIcon } from "lucide-react"
 import { toast } from "sonner"
-import { CompanyLink } from "@/components/company-link"
-import { CompanyLogo } from "@/components/company-logo"
+import { JobCompanyLogo, JobCompanyName } from "@/components/jobs/job-company"
 import { ApplicationProgress } from "@/components/jobs/application-progress"
 import { WithdrawDialog } from "@/components/jobs/applications"
 import { RelatedJobs } from "@/components/jobs/job-detail"
@@ -149,14 +148,12 @@ export function MyApplicationsView() {
                   <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="w-8 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">#{number}</span>
-                      <CompanyLink employerId={job.employerId} label={job.company} className="shrink-0">
-                        <CompanyLogo employerId={job.employerId} name={job.company} size={40} />
-                      </CompanyLink>
+                      <JobCompanyLogo job={job} size={40} />
                       <div className="min-w-0">
                         <Link href={`/jobs/applied/${application.id}`} className="font-medium hover:underline">
                           {job.title}
                         </Link>
-                        <p className="truncate text-sm text-muted-foreground"><CompanyLink employerId={job.employerId}>{job.company}</CompanyLink>
+                        <p className="truncate text-sm text-muted-foreground"><JobCompanyName job={job} />
                           {locationLabel(job.location) && ` · ${locationLabel(job.location)}`}
                         </p>
                         {/* When they applied, under the company (the same place on every card) */}
@@ -195,7 +192,7 @@ export function MyApplicationsView() {
                         {t("applications.openConversation")}
                       </Link>
                     )}
-                    <RateEmployerButton employerId={job.employerId} company={job.company} />
+                    {!job.viaHireMe && <RateEmployerButton employerId={job.employerId} company={job.company} />}
                   </p>
                 </li>
               ))}
@@ -227,14 +224,12 @@ export function MyApplicationsView() {
                       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-1 lg:w-80 lg:shrink-0">
                         <div className="flex min-w-0 items-center gap-3">
                           <span className="w-8 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">#{number}</span>
-                          <CompanyLink employerId={job.employerId} label={job.company} className="shrink-0">
-                        <CompanyLogo employerId={job.employerId} name={job.company} size={40} />
-                      </CompanyLink>
+                          <JobCompanyLogo job={job} size={40} />
                           <div className="min-w-0">
                             <Link href={`/jobs/applied/${application.id}`} className="font-medium hover:underline">
                               {job.title}
                             </Link>
-                            <p className="truncate text-sm text-muted-foreground"><CompanyLink employerId={job.employerId}>{job.company}</CompanyLink>
+                            <p className="truncate text-sm text-muted-foreground"><JobCompanyName job={job} />
                           {locationLabel(job.location) && ` · ${locationLabel(job.location)}`}
                         </p>
                             <p className="text-xs text-muted-foreground">{t("applications.appliedAgo", { time: timeAgo(application.createdAt) })}</p>
@@ -307,7 +302,7 @@ export function MyApplicationsView() {
                 job && (
                   <p className="text-sm">
                     <span className="font-medium">{job.title}</span>
-                    <span className="text-muted-foreground"> · {job.company}</span>
+                    <span className="text-muted-foreground"> · <JobCompanyName job={job} link={false} /></span>
                   </p>
                 )
               )

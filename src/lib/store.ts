@@ -6,14 +6,14 @@ import { CORE_TALENTS, CORE_USERS, DEMO_CONVERSATIONS, DEMO_MESSAGES, DEMO_TALEN
 import { demoActivity, withNewerCvParts } from "@/data/demo-activity"
 import { DEMO_APPLICATIONS, DEMO_EMPLOYER_USERS, DEMO_JOBS, DEMO_NOTIFICATIONS, DEMO_SALARIES } from "@/data/demo-jobs"
 import { findContactDetail } from "@/lib/contact-guard"
-import { deadlinePassed, takesApplications, today } from "@/lib/jobs"
+import { deadlinePassed, HIREME, takesApplications, today } from "@/lib/jobs"
 import { matchJob } from "@/lib/matching"
 import { rememberLogin } from "@/lib/recent-accounts"
 import { replaceAllOnce, safeStorage, setOnRestored } from "@/lib/safe-storage"
 import { ageFrom, PHONE_PATTERN } from "@/lib/format"
 import { EMPTY_WORK_PREFERENCE, professionFrom, withTalentDefaults, withUserDefaults, type LegacyTalent, type LegacyUser } from "@/lib/normalize"
 import { IS_DEMO } from "@/lib/mode"
-import { AVATAR_COLORS, toJobFunction, type Role } from "@/lib/options"
+import { AVATAR_COLORS, postsJobs, toJobFunction, type Role } from "@/lib/options"
 import type { Application, Conversation, Degree, EmployerReview, Follow, Job, JobInput, Message, Notification, ProfileInput, ProfileView, Result, Saved, Talent, TalentInput, User } from "@/lib/types"
 
 // All app data lives here. It starts as the built-in demo data and every change
@@ -359,7 +359,7 @@ export const useStore = create<Data & Actions>()(
         sendMessage: (seekerId, body, jobId) => {
           const employer = me()
           const text = body.trim()
-          if (employer?.role !== "EMPLOYER") return fail("Only employers can message job seekers.")
+          if (!employer || !postsJobs(employer.role)) return fail("Only employers and recruiters can message job seekers.")
           if (!text) return fail("Message can't be empty.")
           if (!get().users.some((u) => u.id === seekerId && u.role === "SEEKER")) return fail("Job seeker not found.")
 
@@ -404,7 +404,7 @@ export const useStore = create<Data & Actions>()(
         // Posting a job notifies every job seeker it matches (see lib/matching.ts)
         postJob: (input) => {
           const employer = me()
-          if (employer?.role !== "EMPLOYER") return fail("Only employers can post jobs.")
+          if (!employer || !postsJobs(employer.role)) return fail("Only employers and recruiters can post jobs.")
           const problem = jobInputProblem(input)
           if (problem) return fail(problem)
           const at = now()
@@ -412,7 +412,8 @@ export const useStore = create<Data & Actions>()(
             ...cleanJob(input),
             id: newId("j"),
             employerId: employer.id,
-            company: employer.company,
+            // Recruiters post as HireMe, with the company's name if they give one
+            ...(employer.role === "RECRUITER" ? { company: input.company?.trim() || HIREME, viaHireMe: true } : { company: employer.company }),
             createdAt: at,
             updatedAt: at,
             open: true,
@@ -435,10 +436,11 @@ export const useStore = create<Data & Actions>()(
 
         updateJob: (jobId, input) => {
           const employer = me()
-          if (!get().jobs.some((j) => j.id === jobId && j.employerId === employer?.id)) return fail("Job not found.")
+          const job = get().jobs.find((j) => j.id === jobId && j.employerId === employer?.id)
+          if (!job) return fail("Job not found.")
           const problem = jobInputProblem(input)
           if (problem) return fail(problem)
-          const patch = { ...cleanJob(input), updatedAt: now() }
+          const patch = { ...cleanJob(input), ...(job.viaHireMe && { company: input.company?.trim() || HIREME }), updatedAt: now() }
           set((s) => ({ jobs: s.jobs.map((j) => (j.id === jobId ? { ...j, ...patch } : j)) }))
           // An edited job can suit job seekers it didn't before
           notifyNewMatches()

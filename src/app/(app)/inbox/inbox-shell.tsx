@@ -4,6 +4,8 @@ import { useMemo } from "react"
 import { usePathname } from "next/navigation"
 import { ConversationList } from "@/components/inbox/conversation-list"
 import { firstName } from "@/lib/format"
+import { HIREME } from "@/lib/jobs"
+import { postsJobs } from "@/lib/options"
 import { conversationJob, useStore } from "@/lib/store"
 import { useRoleGuard } from "@/lib/use-role-guard"
 import { useT } from "@/i18n/provider"
@@ -11,7 +13,7 @@ import { cn } from "@/lib/utils"
 
 export function InboxShell({ children }: { children: React.ReactNode }) {
   const t = useT()
-  const user = useRoleGuard(["EMPLOYER", "SEEKER"])
+  const user = useRoleGuard(["EMPLOYER", "RECRUITER", "SEEKER"])
   const users = useStore((s) => s.users)
   const talents = useStore((s) => s.talents)
   const conversations = useStore((s) => s.conversations)
@@ -23,7 +25,8 @@ export function InboxShell({ children }: { children: React.ReactNode }) {
 
   const items = useMemo(() => {
     if (!user) return []
-    const isEmployer = user.role === "EMPLOYER"
+    // Employers, and recruiters on their behalf
+    const isEmployer = postsJobs(user.role)
     return conversations
       .filter((c) => (isEmployer ? c.employerId : c.seekerId) === user.id)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -42,7 +45,9 @@ export function InboxShell({ children }: { children: React.ReactNode }) {
             avatarColor: other.avatarColor,
             subtitle: isEmployer
               ? (talents.find((x) => x.userId === other.id)?.experiences[0]?.title ?? t("inbox.jobSeeker"))
-              : other.company || t("inbox.employer"),
+              : other.role === "RECRUITER"
+                ? `${t("roles.RECRUITER")} · ${HIREME}`
+                : other.company || t("inbox.employer"),
             preview: last ? `${last.senderId === user.id ? t("inbox.you") : ""}${last.body}` : "",
             at: c.updatedAt,
             job: job?.title,
@@ -60,11 +65,11 @@ export function InboxShell({ children }: { children: React.ReactNode }) {
         className={cn(inThread && "hidden lg:flex")}
         items={items}
         emptyHint={
-          user.role === "EMPLOYER"
+          postsJobs(user.role)
             ? t("inbox.employerEmpty")
             : t("inbox.seekerEmpty")
         }
-        emptyAction={user.role === "EMPLOYER" ? { href: "/pool", label: t("nav.pool") } : { href: "/jobs", label: t("nav.jobs") }}
+        emptyAction={postsJobs(user.role) ? { href: "/pool", label: t("nav.pool") } : { href: "/jobs", label: t("nav.jobs") }}
       />
       <div className={cn("min-h-0 flex-col lg:flex lg:border-s", inThread ? "flex" : "hidden")}>{children}</div>
     </div>

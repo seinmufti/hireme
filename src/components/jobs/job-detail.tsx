@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { ArrowLeftIcon, BellIcon, LogInIcon, MailIcon, PencilIcon, PhoneIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
-import { CompanyLink } from "@/components/company-link"
+import { JobCompanyLogo, JobCompanyName } from "@/components/jobs/job-company"
 import { CompanyLogo } from "@/components/company-logo"
 import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
 import { useMemo } from "react"
@@ -73,14 +73,10 @@ export function JobDetail({
         <article className={cn("space-y-6 p-6", !pane && "rounded-xl border bg-card")}>
           <header className="space-y-3">
             <div className="flex flex-wrap items-start gap-4">
-              <Link href={`/companies/${job.employerId}`} className="shrink-0" aria-label={job.company}>
-                <CompanyLogo employerId={job.employerId} name={job.company} size={56} />
-              </Link>
+              <JobCompanyLogo job={job} size={56} />
               <div className="min-w-40 flex-1">
                 <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
-                <Link href={`/companies/${job.employerId}`} className="text-muted-foreground hover:text-foreground hover:underline">
-                  {job.company}
-                </Link>
+                <JobCompanyName job={job} className="text-muted-foreground" />
               </div>
               {/* Share the job's link, and (Jobs tab, not yet applied) Easy apply */}
               <div className="flex shrink-0 items-center gap-2">
@@ -161,7 +157,7 @@ export function JobDetail({
 
           {/* The employer's own job: their company card (not on phones); everyone else: other jobs like this one */}
           {isOwner
-            ? employer && (
+            ? employer && !job.viaHireMe && (
                 <div className="hidden lg:block">
                   <CompanyCard employer={employer} />
                 </div>
@@ -240,14 +236,12 @@ export function RelatedJobs({ basis, talent, exclude }: { basis: Job[]; talent: 
       <ul className="space-y-3">
         {related.map((j) => (
           <li key={j.id} className="flex items-center gap-3">
-            <CompanyLink employerId={j.employerId} label={j.company} className="shrink-0">
-              <CompanyLogo employerId={j.employerId} name={j.company} size={36} />
-            </CompanyLink>
+            <JobCompanyLogo job={j} size={36} />
             <div className="min-w-0">
               <Link href={`/jobs/${j.id}`} className="block truncate font-medium hover:underline">
                 {j.title}
               </Link>
-              <p className="truncate text-xs text-muted-foreground"><CompanyLink employerId={j.employerId}>{j.company}</CompanyLink>
+              <p className="truncate text-xs text-muted-foreground"><JobCompanyName job={j} />
                 {locationLabel(j.location) && ` · ${locationLabel(j.location)}`}
               </p>
             </div>

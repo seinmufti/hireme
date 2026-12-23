@@ -5,6 +5,9 @@ export type Role = (typeof ROLES)[number]
 
 /** The one guest account: browses jobs and companies without signing up; applying asks them to sign in. */
 export const GUEST_ID = "u-guest"
+/** Who posts jobs, gets applicants and writes to job seekers: employers, and HireMe's recruiters on their behalf */
+export const POSTERS: Role[] = ["EMPLOYER", "RECRUITER"]
+export const postsJobs = (role: Role | undefined) => !!role && POSTERS.includes(role)
 /** Pages anyone may open, guests included (job search, a job's page, companies). */
 export const ANYONE: Role[] = ["SEEKER", "RECRUITER", "EMPLOYER", "GUEST"]
 

@@ -96,7 +96,7 @@ async function createRecruiter({ db, permissions }: Access, input: { name?: unkn
   // The database makes every new account a job seeker; this one becomes a recruiter
   const { data: profile, error: failed } = await db
     .from("profiles")
-    .update({ role: "RECRUITER", display_name: name, onboarded: true, approved: true })
+    .update({ role: "RECRUITER", display_name: name, company: "HireMe", onboarded: true, approved: true })
     .eq("id", data.user.id)
     .select("created_at")
     .single()
@@ -106,7 +106,7 @@ async function createRecruiter({ db, permissions }: Access, input: { name?: unkn
     return fail(500, "Couldn't create the account.")
   }
   return Response.json({
-    user: { id: data.user.id, role: "RECRUITER", name, email, company: "", approved: true, premiumUntil: null, createdAt: profile.created_at, owner: isAdminEmail(email), adminPermissions: [] },
+    user: { id: data.user.id, role: "RECRUITER", name, email, company: "HireMe", approved: true, premiumUntil: null, createdAt: profile.created_at, owner: isAdminEmail(email), adminPermissions: [] },
   })
 }
 

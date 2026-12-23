@@ -1,5 +1,8 @@
 import type { Job, JobLocation, User } from "@/lib/types"
 
+/** The company on a recruiter's job when no other is named */
+export const HIREME = "HireMe"
+
 // Job postings: where a job is, and keyword search for jobs and companies.
 
 // Cities a job can be in. The Kurdistan Region first, then the rest of Iraq.
@@ -73,7 +76,7 @@ export const locationValue = locationLabel
 export function jobMatchesQuery(job: Job, query: string) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return true
-  const text = [job.title, job.category, job.company, job.contractType, locationLabel(job.location), job.description, ...job.skills]
+  const text = [job.title, job.category, job.company, job.viaHireMe ? HIREME : "", job.contractType, locationLabel(job.location), job.description, ...job.skills]
     .join(" ")
     .toLowerCase()
   return words.every((w) => text.includes(w))

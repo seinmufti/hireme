@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { ApplicationProgress } from "./application-progress"
 import { useT, useTimeAgo } from "@/i18n/provider"
 import { formatDuration } from "@/lib/format"
-import { takesApplications } from "@/lib/jobs"
+import { JobCompanyName } from "@/components/jobs/job-company"
+import { HIREME, takesApplications } from "@/lib/jobs"
 import { SEEKER_STAGES, seekerStage, type SeekerStage } from "@/lib/application-stage"
 import { APPLICATION_STATUSES } from "@/lib/options"
 import { toPoolTalent } from "@/lib/pool-talent"
@@ -45,7 +46,7 @@ export function WithdrawDialog({
   onOpenChange,
   onConfirm,
 }: {
-  job: Pick<Job, "title" | "company"> | null
+  job: Pick<Job, "title" | "company" | "employerId" | "viaHireMe"> | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
@@ -60,7 +61,7 @@ export function WithdrawDialog({
         {job && (
           <p className="text-sm">
             <span className="font-medium">{job.title}</span>
-            <span className="text-muted-foreground"> · {job.company}</span>
+            <span className="text-muted-foreground"> · <JobCompanyName job={job} link={false} /></span>
           </p>
         )}
         <p className="text-sm text-muted-foreground">{t("applications.withdrawExplain")}</p>
@@ -497,7 +498,7 @@ export function ApplicantsList({ job, viewer }: { job: Job; viewer: User }) {
       </Dialog>
       <MessageDialog
         talent={find(messaging)}
-        sender={{ name: viewer.name, title: viewer.title, company: viewer.company }}
+        sender={{ name: viewer.name, title: viewer.title, company: job.viaHireMe ? HIREME : viewer.company }}
         open={messaging !== null}
         onOpenChange={(o) => !o && setMessaging(null)}
         jobId={job.id}

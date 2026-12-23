@@ -1,7 +1,7 @@
 "use client"
 
 import { MapPinIcon } from "lucide-react"
-import { CompanyLogo } from "@/components/company-logo"
+import { JobCompanyLogo, JobCompanyName } from "@/components/jobs/job-company"
 import { countryName } from "@/components/home/home-data"
 import { SaveJobButton } from "@/components/save-button"
 import { useI18n, useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
@@ -65,11 +65,11 @@ export function JobListCard({
         activeClass
       )}
     >
-      <CompanyLogo employerId={job.employerId} name={job.company} size={44} />
+      <JobCompanyLogo job={job} size={44} link={false} />
       {/* Position, company, where, type and when it was posted, the deadline */}
       <span className="min-w-0 flex-1">
         <span className={cn("line-clamp-2 block text-sm leading-snug font-semibold text-blue-800", titleClass)}>{job.title}</span>
-        <span className="block truncate text-sm">{job.company}</span>
+        <span className={cn("text-sm", job.viaHireMe ? "line-clamp-2" : "block truncate")}><JobCompanyName job={job} link={false} /></span>
         <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
           <MapPinIcon className="size-3 shrink-0" /> {place}
         </span>

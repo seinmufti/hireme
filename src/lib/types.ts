@@ -154,7 +154,8 @@ export type Job = {
   id: string
   employerId: string
   title: string
-  company: string // the employer's company when it was posted
+  company: string // the employer's company when it was posted; for a recruiter's job, the company they named, or "HireMe"
+  viaHireMe?: boolean // posted by one of HireMe's recruiters
   category: string // a JOB_CATEGORIES value, or written by the employer
   skills: string[]
   contractType: string // a CONTRACT_TYPES value
@@ -175,7 +176,10 @@ export type Job = {
 /** Who a job is for, like a job seeker's details: "" or null where it doesn't matter */
 export type JobRequirements = { gender: string; ageMin: number | null; ageMax: number | null; experienceYears: number | null }
 
-export type JobInput = Pick<Job, "title" | "category" | "skills" | "contractType" | "location" | "description" | "deadline" | "salary" | "languages" | "education" | "moreEducation" | "certifications" | "requirements">
+export type JobInput = Pick<Job, "title" | "category" | "skills" | "contractType" | "location" | "description" | "deadline" | "salary" | "languages" | "education" | "moreEducation" | "certifications" | "requirements"> & {
+  /** Recruiters only: the company the job is for; "" for HireMe only */
+  company?: string
+}
 
 // "A new job matches your profile", sent to job seekers when an employer posts a job
 export type Notification = {

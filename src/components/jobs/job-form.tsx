@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation"
 import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, LayoutTemplateIcon, ListOrderedIcon, LoaderCircleIcon, SparklesIcon, XIcon, EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { TagPicker } from "@/components/profile/cv-fields"
 import { useT } from "@/i18n/provider"
-import { JOB_CITIES, today, WORKPLACES, workplaceOf, type WorkplaceKind } from "@/lib/jobs"
+import { HIREME, JOB_CITIES, today, WORKPLACES, workplaceOf, type WorkplaceKind } from "@/lib/jobs"
 import { JOB_TEMPLATES } from "@/data/job-templates"
 import { CONTRACT_TYPES, EDUCATION, FIELDS_OF_STUDY, GENDERS, HARD_SKILLS, JOB_CATEGORIES, LANGUAGES, MAIN_LANGUAGES, SOFT_SKILLS } from "@/lib/options"
 import { CURRENCIES, parseAmount } from "@/lib/salary"
@@ -210,6 +211,10 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
         }
       : EMPTY
   )
+  // Recruiters: the company the job is for, or HireMe alone
+  const isRecruiter = useStore((s) => s.users.find((u) => u.id === s.currentUserId)?.role === "RECRUITER")
+  const [company, setCompany] = useState(source?.viaHireMe && source.company !== HIREME ? source.company : "")
+  const [hiremeOnly, setHiremeOnly] = useState(!!source?.viaHireMe && source.company === HIREME)
   const [workplace, setWorkplace] = useState<WorkplaceKind | "">(source ? workplaceOf(source.location) : "")
   const [refining, setRefining] = useState(false)
 
@@ -265,6 +270,10 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (isRecruiter && !hiremeOnly && !company.trim()) {
+      document.getElementById("job-company")?.focus()
+      return toast.error(t("jobs.form.companyOrHireMe"))
+    }
     if (!workplace) return toast.error(t("jobs.form.chooseWhere"))
     // A part that's shown must be filled in; a hidden one is left out of the job
     const missing = OPTIONAL_KEYS.find((k) => !hidden.has(k) && isEmptyPart(k, value))
@@ -274,6 +283,7 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
     }
     const input: JobInput = {
       ...value,
+      ...(isRecruiter && { company: hiremeOnly ? "" : company }),
       skills: hidden.has("skills") ? [] : value.skills,
       languages: hidden.has("languages") ? [] : value.languages,
       education: hidden.has("education") ? { level: "", field: "" } : value.education,
@@ -520,6 +530,33 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
                 </button>
               ))}
             </div>
+          </section>
+        )}
+
+        {/* Recruiters post for a company that doesn't have the time: named, or HireMe alone */}
+        {isRecruiter && (
+          <section className="space-y-4 p-6">
+            <h2 className="font-medium">{t("jobs.form.company")}</h2>
+            <Input
+              id="job-company"
+              className="h-9"
+              aria-label={t("jobs.form.company")}
+              value={hiremeOnly ? "" : company}
+              disabled={hiremeOnly}
+              maxLength={80}
+              onChange={(e) => setCompany(e.target.value)}
+              placeholder={hiremeOnly ? HIREME : t("jobs.form.companyPlaceholder")}
+            />
+            <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm">
+              <Checkbox checked={hiremeOnly} onCheckedChange={setHiremeOnly} />
+              {t("jobs.form.hiremeOnly")}
+            </label>
+            <p className="text-sm text-muted-foreground">
+              {t("jobs.form.shownAs")}{" "}
+              <span className="font-medium text-foreground">
+                {hiremeOnly || !company.trim() || company.trim() === HIREME ? HIREME : t("jobs.publishedByHireMe", { company: company.trim() })}
+              </span>
+            </p>
           </section>
         )}
 

@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { JOB_CITIES, jobMatchesQuery, locationValue, takesApplications } from "@/lib/jobs"
 import { matchingJobs, matchPercent, type MatchableTalent } from "@/lib/matching"
-import { CONTRACT_TYPES, JOB_CATEGORIES, type Role } from "@/lib/options"
+import { CONTRACT_TYPES, JOB_CATEGORIES, postsJobs, type Role } from "@/lib/options"
 import { useStore } from "@/lib/store"
 import type { Job } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -216,7 +216,7 @@ export function JobBrowser({
         toolbar
         title={title ?? t("jobs.title")}
         actions={
-          role === "EMPLOYER" && (
+          postsJobs(role) && (
             <>
               <Link href="/jobs/mine" className={cn(buttonVariants({ variant: "outline" }), ON_BANNER_QUIET)}>
                 <BriefcaseIcon /> {t("jobs.myPosts")}

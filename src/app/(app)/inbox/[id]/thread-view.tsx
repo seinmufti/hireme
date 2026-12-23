@@ -10,6 +10,8 @@ import { UserAvatar } from "@/components/user-avatar"
 import { firstName } from "@/lib/format"
 import { conversationJob, useCurrentUser, useStore } from "@/lib/store"
 import { useT } from "@/i18n/provider"
+import { HIREME } from "@/lib/jobs"
+import { postsJobs } from "@/lib/options"
 
 export function ThreadView({ id }: { id: string }) {
   const t = useT()
@@ -34,7 +36,7 @@ export function ThreadView({ id }: { id: string }) {
     return <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">{t("inbox.notFound")}</div>
   }
 
-  const isEmployer = user.role === "EMPLOYER"
+  const isEmployer = postsJobs(user.role)
   const other = users.find((u) => u.id === (isEmployer ? conversation.seekerId : conversation.employerId))
   if (!other) return null
   const talent = talents.find((t) => t.userId === other.id)
@@ -43,7 +45,9 @@ export function ThreadView({ id }: { id: string }) {
   const otherName = isEmployer ? firstName(other.name) : other.name
   const subtitle = isEmployer
     ? (talent ? latestJob(talent.experiences) : t("inbox.jobSeeker"))
-    : [other.title, other.company].filter(Boolean).join(" · ")
+    : other.role === "RECRUITER"
+      ? `${t("roles.RECRUITER")} · ${HIREME}`
+      : [other.title, other.company].filter(Boolean).join(" · ")
 
   return (
     <>

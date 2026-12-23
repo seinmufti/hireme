@@ -5,6 +5,7 @@ import { useMemo } from "react"
 import Link from "next/link"
 import { BellIcon, SparklesIcon, CopyIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
+import { HireMeLogo } from "@/components/jobs/job-company"
 import { useDeadlineLabel } from "@/components/jobs/job-meta"
 import { useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
 import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
@@ -13,12 +14,13 @@ import { matchPercent } from "@/lib/matching"
 import { toPoolTalent } from "@/lib/pool-talent"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { CompanyLogo } from "@/components/company-logo"
+import { POSTERS } from "@/lib/options"
 import { useRoleGuard } from "@/lib/use-role-guard"
 import { cn } from "@/lib/utils"
 
-// An employer's own job posts: open ones first, then closed ones, newest first.
+// An employer's (or recruiter's) own job posts: open ones first, then closed ones, newest first.
 export function MyJobsView() {
-  const viewer = useRoleGuard(["EMPLOYER"])
+  const viewer = useRoleGuard(POSTERS)
   const t = useT()
   const timeAgo = useTimeAgo()
   const locationLabel = useLocationLabel()
@@ -50,8 +52,14 @@ export function MyJobsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        // The company's logo, set from Profile
-        leading={<CompanyLogo employerId={viewer.id} size={64} className="rounded-xl ring-2 ring-white" />}
+        // The company's logo, set from Profile; HireMe's for recruiters
+        leading={
+          viewer.role === "RECRUITER" ? (
+            <HireMeLogo size={64} className="rounded-xl ring-2 ring-white" />
+          ) : (
+            <CompanyLogo employerId={viewer.id} size={64} className="rounded-xl ring-2 ring-white" />
+          )
+        }
         title={t("jobs.myPosts")}
         subtitle={
           <>
@@ -100,7 +108,7 @@ export function MyJobsView() {
                   </div>
                   <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
                     <p className="truncate">
-                      {[j.category, locationLabel(j.location), j.contractType, t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
+                      {[j.viaHireMe && j.company, j.category, locationLabel(j.location), j.contractType, t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
                     </p>
                     <Tooltip>
                       <TooltipTrigger className="flex shrink-0 cursor-help items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-primary">

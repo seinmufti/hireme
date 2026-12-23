@@ -1,6 +1,7 @@
 "use client"
 
 import { BanknoteIcon, BriefcaseIcon, Building2Icon, CalendarClockIcon, ClockIcon, GlobeIcon, GraduationCapIcon, HistoryIcon, UserIcon, CakeIcon, LaptopIcon, MapPinIcon, TagIcon } from "lucide-react"
+import { useJobCompany } from "@/components/jobs/job-company"
 import { useExactDate, useI18n, useLocationLabel, useTimeAgo } from "@/i18n/provider"
 import { daysLeft } from "@/lib/jobs"
 import { formatMoney, formatRange } from "@/lib/salary"
@@ -41,6 +42,7 @@ export function useJobFacts() {
   const locationLabel = useLocationLabel()
   const salary = useSalaryLabel()
   const exact = useExactDate()
+  const company = useJobCompany()
   // The ages the job is for: a range, a lowest or a highest age ("" when it doesn't matter)
   const ageRange = (job: Job) => {
     const min = job.requirements?.ageMin ?? null
@@ -51,7 +53,7 @@ export function useJobFacts() {
     return ""
   }
   return (job: Job): { key: JobFact; icon: typeof ClockIcon; label: string; value: string; hint?: string }[] => [
-    { key: "company" as JobFact, icon: Building2Icon, label: t("jobs.factCompany"), value: job.company },
+    { key: "company" as JobFact, icon: Building2Icon, label: t("jobs.factCompany"), value: company(job) },
     {
       key: "location" as JobFact,
       icon: job.location.remote ? LaptopIcon : job.location.international ? GlobeIcon : MapPinIcon,

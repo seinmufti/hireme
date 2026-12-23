@@ -8,7 +8,7 @@ import { GlobalSearch } from "@/components/global-search"
 import { DevTools } from "@/components/dev-tools"
 import { UserMenu } from "@/components/user-menu"
 import { IS_DEMO } from "@/lib/mode"
-import { homeFor } from "@/lib/options"
+import { homeFor, postsJobs } from "@/lib/options"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { NavLinks, type NavLink } from "@/components/nav-links"
@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function Shell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n()
   const user = useCurrentUser()
-  const unread = useStore((s) => (user && (user.role === "SEEKER" || user.role === "EMPLOYER") ? unreadCountFor(s, user.id) : 0))
+  const unread = useStore((s) => (user && (user.role === "SEEKER" || postsJobs(user.role)) ? unreadCountFor(s, user.id) : 0))
   const role = user?.role
   const homeHref = role ? homeFor(role) : "/login"
 
@@ -38,7 +38,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   // The whole CV (view and edit), with stats, notifications and actions around it
   const overview = { href: "/overview", label: t("nav.profile"), icon: UserIcon }
   const jobs = { href: "/jobs", label: t("nav.jobs"), icon: BriefcaseIcon }
-  // Employers don't search jobs; their tab is the jobs they published
+  // The jobs an employer or recruiter published (employers don't search jobs)
   const myJobs = { href: "/jobs/mine", label: t("nav.publishedJobs"), icon: BriefcaseIcon }
   // The list of all companies is for recruiters only; everyone can still open a company from its jobs
   // The jobs a job seeker applied to
@@ -50,7 +50,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     role === "EMPLOYER"
       ? [pool, myJobs, profile]
       : role === "RECRUITER"
-        ? [pool, jobs, companies, profile]
+        ? [pool, jobs, myJobs, companies, profile]
         : role === "SEEKER"
           ? [home, jobs, overview, applications]
           : role === "GUEST"
@@ -89,9 +89,9 @@ function Shell({ children }: { children: React.ReactNode }) {
               <LanguageSwitcher />
               <GlobalSearch user={user} />
               {/* Messages: a mail icon, just before the bell */}
-              {(role === "SEEKER" || role === "EMPLOYER") && <InboxButton unread={unread} />}
+              {(role === "SEEKER" || postsJobs(role)) && <InboxButton unread={unread} />}
               {/* Job seekers hear about new jobs that match them; on the right, with the other actions */}
-              {(role === "SEEKER" || role === "EMPLOYER") && <NotificationBell />}
+              {(role === "SEEKER" || postsJobs(role)) && <NotificationBell />}
               {/* Their picture, on the far end of the bar: its menu has their Profile, the tabs, the CV builder,
                   Settings and Sign out (guests: Sign in) */}
               <UserMenu user={user} links={links} />
