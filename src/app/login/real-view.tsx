@@ -10,6 +10,7 @@ import { NotSetUp } from "@/components/real-screens"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useT } from "@/i18n/provider"
@@ -19,6 +20,7 @@ import { codeOf, connectionProblem, passwordProblem, refusedPassword } from "@/l
 import { startRealSync, useBackend } from "@/lib/real-sync"
 import { useCurrentUser } from "@/lib/store"
 import { supabase } from "@/lib/supabase/client"
+import { setKeepSignedIn } from "@/lib/supabase/keep"
 import { cn } from "@/lib/utils"
 
 type Mode = "signIn" | "signUp" | "forgot"
@@ -37,6 +39,8 @@ export function RealLoginView({ failedLink, forgot }: { failedLink: "reset" | "l
   // Why the password they chose for a new account can't be used
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Stay signed in after the browser is closed
+  const [keep, setKeep] = useState(true)
   // The email and password were right; their data is still loading
   const [accepted, setAccepted] = useState(false)
   const [form, setForm] = useState({ email: "", password: "", name: "", role: "SEEKER" as "SEEKER" | "EMPLOYER", company: "", title: "" })
@@ -63,6 +67,7 @@ export function RealLoginView({ failedLink, forgot }: { failedLink: "reset" | "l
     setBusy(true)
     try {
       if (mode === "signIn") {
+        setKeepSignedIn(keep)
         const { error } = await db.auth.signInWithPassword({ email: form.email.trim(), password: form.password })
         if (!error) setAccepted(true)
         else toast.error(connectionProblem(error, t) ?? (/confirm/i.test(error.message) ? t("auth.notConfirmed") : t("auth.wrongLogin")))
@@ -101,6 +106,7 @@ export function RealLoginView({ failedLink, forgot }: { failedLink: "reset" | "l
   }
 
   const google = async () => {
+    setKeepSignedIn(mode === "signIn" ? keep : true)
     const { error } = (await supabase()?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: callback() } })) ?? {}
     if (error) toast.error(t("auth.failed"))
   }
@@ -218,6 +224,11 @@ export function RealLoginView({ failedLink, forgot }: { failedLink: "reset" | "l
               className="h-10"
             />
           </Field>
+        )}
+        {mode === "signIn" && (
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+            <Checkbox checked={keep} onCheckedChange={setKeep} /> {t("auth.keepSignedIn")}
+          </label>
         )}
 
         <Button type="submit" className="h-10 w-full" disabled={busy}>

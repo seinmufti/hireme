@@ -28,7 +28,7 @@ export function OverallPanel({ user, talent }: { user: HomeUser; talent: HomeTal
   const education = talent ? highestDegreeLabel(talent.degrees) : ""
 
   return (
-    <section className="rounded-3xl border border-border/60 bg-card p-5">
+    <section className="pomegranate rounded-3xl p-5">
       <h2 className="mb-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("home.overall")}</h2>
       <dl className="space-y-5 text-sm">
         <Stat icon={BriefcaseIcon} label={t("home.totalExperience")}>

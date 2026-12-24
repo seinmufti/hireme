@@ -1,5 +1,7 @@
 "use client"
 
+import { WithBrand } from "@/components/brand-name"
+import { PageBanner } from "@/components/page-banner"
 import { useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { JobForm } from "@/components/jobs/job-form"
@@ -24,12 +26,7 @@ export function NewJobView() {
   if (!viewer) return null
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{firstPost ? t("jobs.firstPost") : t("jobs.postJob")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {viewer.role === "RECRUITER" ? t("jobs.postingAsHireMe") : t("jobs.postingFor", { company: viewer.company })}
-        </p>
-      </div>
+      <PageBanner title={firstPost ? t("jobs.firstPost") : t("jobs.postJob")} subtitle={viewer.role === "RECRUITER" ? <WithBrand text={t("jobs.postingAsHireMe")} /> : t("jobs.postingFor", { company: viewer.company })} />
       <JobForm key={from?.id ?? "new"} from={from} forCompany={viewer.role === "RECRUITER" ? company : undefined} />
     </div>
   )

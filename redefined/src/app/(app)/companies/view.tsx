@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { BriefcaseIcon, MailIcon, MapPinIcon, PhoneIcon, PlusIcon, SearchIcon } from "lucide-react"
 import { CompanyLogo } from "@/components/company-logo"
+import { PageBanner } from "@/components/page-banner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useT } from "@/i18n/provider"
@@ -38,18 +39,12 @@ export function CompaniesView({ initialQuery }: { initialQuery: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("companies.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            <WithBrand text={t("companies.count", { count: companies.length })} />
-          </p>
-        </div>
-        <div className="relative w-full sm:w-80">
+      <PageBanner title={t("companies.title")} subtitle={<WithBrand text={t("companies.count", { count: companies.length })} />}>
+        <div className="paper relative w-full">
           <SearchIcon className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setSearch(e.target.value)} placeholder={t("companies.searchPlaceholder")} className="h-8 ps-8" aria-label={t("companies.searchLabel")} />
+          <Input value={query} onChange={(e) => setSearch(e.target.value)} placeholder={t("companies.searchPlaceholder")} className="h-9 bg-card ps-8" aria-label={t("companies.searchLabel")} />
         </div>
-      </div>
+      </PageBanner>
 
       {results.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card py-16 text-center">

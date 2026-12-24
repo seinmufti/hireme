@@ -1002,6 +1002,7 @@ const ar: DeepPartial<Messages> = {
     noAccount: "جديد في HireMe؟",
     haveAccount: "لديك حساب بالفعل؟",
     forgot: "نسيت كلمة المرور؟",
+    keepSignedIn: "إبقائي مسجّل الدخول",
     backToSignIn: "العودة لتسجيل الدخول",
     sendLink: "إرسال رابط إعادة التعيين",
     savePassword: "حفظ كلمة المرور",
@@ -1018,8 +1019,7 @@ const ar: DeepPartial<Messages> = {
     awaitingBody: "تتحقق HireMe من كل صاحب عمل قبل أن يتمكن من رؤية السير الذاتية للباحثين عن عمل أو نشر الوظائف. سجّل الدخول مجدداً بعد الموافقة، عادةً خلال يوم.",
     continue: "متابعة",
     notSetUpTitle: "HireMe غير متصل بعد",
-    notSetUpBody: "تحتاج النسخة الحقيقية إلى قاعدة بياناتها. في هذه الأثناء، جرّب النسخة التجريبية.",
-    openDemo: "فتح النسخة التجريبية",
+    notSetUpBody: "يرجى المحاولة مرة أخرى بعد قليل.",
   },
 }
 

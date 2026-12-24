@@ -1,5 +1,6 @@
 "use client"
 
+import { PageBanner } from "@/components/page-banner"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArchiveIcon, ChevronDownIcon } from "lucide-react"
@@ -81,7 +82,7 @@ export function MyApplicationsView() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("applications.myTitle")}</h1>
+      <PageBanner title={t("applications.myTitle")} />
 
       {mine.length === 0 ? (
         <div className="rounded-3xl bg-card px-6 py-16 text-center shadow-sm ring-1 ring-border/60">
@@ -104,7 +105,7 @@ export function MyApplicationsView() {
                   role="tab"
                   aria-selected={on}
                   onClick={() => setTab(g.key)}
-                  className={cn("flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition", on ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+                  className={cn("flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
                 >
                   {g.label}
                   <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-background/20" : "bg-muted")}>{count}</span>

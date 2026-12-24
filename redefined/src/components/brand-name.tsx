@@ -7,7 +7,7 @@ export const BRAND_RED = "#F03838"
 
 export function BrandName({ className }: { className?: string }) {
   return (
-    <span dir="ltr" className={cn("whitespace-nowrap", className)}>
+    <span dir="ltr" className={cn("brand-name whitespace-nowrap", className)}>
       <span style={{ color: BRAND_BLACK }}>Hire</span>
       <span style={{ color: BRAND_RED }}>Me!</span>
     </span>

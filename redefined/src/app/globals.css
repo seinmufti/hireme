@@ -49,7 +49,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+/* .paper: back to the page's own colours, for a white field or card inside a .pomegranate one */
+:root,
+.paper {
   /* Redefined: an almost-white, warm page; white surfaces lift off it with a soft shadow instead of borders */
   --background: oklch(0.977 0.004 5);
   --foreground: oklch(0.145 0 0);
@@ -84,6 +86,43 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* A solid pomegranate surface (banners, the side cards): everything inside turns light by itself, since text, lines,
+   buttons and soft fills all come from these colours */
+.pomegranate {
+  --background: transparent;
+  --foreground: oklch(0.99 0 0);
+  --card: oklch(1 0 0 / 12%);
+  --card-foreground: oklch(0.99 0 0);
+  --primary: oklch(1 0 0);
+  --primary-foreground: oklch(0.42 0.15 5);
+  --brand-soft: oklch(1 0 0 / 18%);
+  --secondary: oklch(1 0 0 / 18%);
+  --secondary-foreground: oklch(0.99 0 0);
+  --muted: oklch(1 0 0 / 14%);
+  --muted-foreground: oklch(0.91 0.03 5);
+  --accent: oklch(1 0 0 / 14%);
+  --accent-foreground: oklch(0.99 0 0);
+  --destructive: oklch(0.86 0.08 20);
+  --border: oklch(1 0 0 / 24%);
+  --input: oklch(1 0 0 / 40%);
+  --ring: oklch(1 0 0);
+  background-color: oklch(0.42 0.15 5);
+  color: var(--foreground);
+}
+.paper {
+  color: var(--foreground);
+}
+/* The name keeps its black and red there, on a small white label */
+.pomegranate .brand-name {
+  background: #fff;
+  border-radius: 0.375rem;
+  padding: 0 0.375rem;
+}
+.paper .brand-name {
+  background: none;
+  padding: 0;
 }
 
 .dark {

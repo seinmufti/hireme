@@ -54,8 +54,8 @@ export function ParticleField() {
         r: 0.6 + depth * 2.2,
         depth,
         color: pickColor(),
-        alpha: 0.12 + depth * 0.28,
-        glow: Math.random() < 0.06,
+        alpha: 0.2 + depth * 0.5,
+        glow: Math.random() < 0.14,
       }
     }
 
@@ -69,7 +69,7 @@ export function ParticleField() {
       canvas.style.height = h + "px"
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       // More dots on bigger screens, within limits
-      const count = Math.max(20, Math.min(55, Math.round((w * h) / 26000)))
+      const count = Math.max(35, Math.min(110, Math.round((w * h) / 13000)))
       while (dots.length < count) dots.push(make())
       dots.length = count
     }
@@ -86,7 +86,7 @@ export function ParticleField() {
           const d2 = dx * dx + dy * dy
           if (d2 < LINK * LINK) {
             const d = Math.sqrt(d2)
-            ctx.strokeStyle = `rgba(${COLORS[0]}, ${(1 - d / LINK) * 0.08 * Math.min(a.depth, b.depth)})`
+            ctx.strokeStyle = `rgba(${COLORS[0]}, ${(1 - d / LINK) * 0.14 * Math.min(a.depth, b.depth)})`
             ctx.lineWidth = 1
             ctx.beginPath()
             ctx.moveTo(a.x, a.y)

@@ -8,6 +8,7 @@ import { HomeSearch } from "@/components/home/home-search"
 import { CompleteCvNudge } from "@/components/jobs/complete-cv-nudge"
 import { JobSheet } from "@/components/jobs/job-detail"
 import { JobRow } from "@/components/jobs/job-row"
+import { BannerLogo } from "@/components/page-banner"
 import { useT } from "@/i18n/provider"
 import { takesApplications } from "@/lib/jobs"
 import { matchingJobs, matchPercent } from "@/lib/matching"
@@ -21,8 +22,8 @@ const LATEST = 6
 const PICKED = 8
 
 /**
- * A job seeker's Home (Redefined): a greeting and one search, the jobs picked for them in a row, the newest jobs as a
- * calm list, our partners, who we are and our social pages. A job opens in a panel over the page.
+ * A job seeker's Home (Redefined): a greeting and one search, the jobs picked for them in a row, the newest jobs in a
+ * grid, our partners, who we are and our social pages. A job opens in a panel over the page.
  */
 export function HomeView() {
   const t = useT()
@@ -48,14 +49,17 @@ export function HomeView() {
   const firstName = user.name.split(" ")[0]
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-10">
       {/* A greeting and one search */}
-      <section className="mx-auto max-w-3xl space-y-6 pt-2 text-center sm:pt-6">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{t(greeting, { name: firstName })}</h1>
-          <p className="text-lg text-muted-foreground">{t("home.tagline")}</p>
+      <section className="pomegranate relative rounded-2xl px-4 py-5 text-center shadow-sm sm:px-6">
+        <BannerLogo />
+        <div className="relative mx-auto max-w-2xl space-y-3.5">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-balance">{t(greeting, { name: firstName })}</h1>
+          <p className="text-sm text-muted-foreground">{t("home.tagline")}</p>
         </div>
         <HomeSearch />
+        </div>
       </section>
 
       {!talent && <CompleteCvNudge />}
@@ -72,13 +76,13 @@ export function HomeView() {
         </section>
       )}
 
-      {/* The newest jobs, as a list */}
+      {/* The newest jobs, in a grid */}
       {latest.length > 0 && (
         <section className="space-y-3">
           <SectionHeading title={t("home.latestTitle")} />
-          <div className="-mx-4 space-y-1">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {latest.map((j) => (
-              <JobRow key={j.id} job={j} percent={talent ? matchPercent(talent, j) : undefined} onOpen={() => setOpenId(j.id)} canSave />
+              <JobRow key={j.id} job={j} percent={talent ? matchPercent(talent, j) : undefined} onOpen={() => setOpenId(j.id)} canSave tile />
             ))}
           </div>
         </section>
@@ -99,7 +103,7 @@ function SectionHeading({ title, hint }: { title: string; hint?: string }) {
   const t = useT()
   return (
     <div className="flex items-end justify-between gap-3">
-      <div>
+      <div className="border-s-4 border-primary ps-3">
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </div>

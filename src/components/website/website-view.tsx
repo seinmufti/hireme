@@ -5,12 +5,10 @@ import {
   ArrowRightIcon,
   BriefcaseBusinessIcon,
   CheckIcon,
-  CircleCheckIcon,
   EyeIcon,
   FileTextIcon,
   LightbulbIcon,
   MessageCircleIcon,
-  PlayIcon,
   SendIcon,
   TargetIcon,
   UserRoundIcon,
@@ -21,11 +19,8 @@ import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { buttonVariants } from "@/components/ui/button"
 import { useT } from "@/i18n/provider"
-import { BASE_PATH } from "@/lib/mode"
 import { cn } from "@/lib/utils"
 
-// The demo is a separate app shown at /demo, so it's a plain link (a full page load), not a Next.js one
-const DEMO_HREF = `${BASE_PATH}/demo`
 const CONTAINER = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8"
 
 /**
@@ -74,9 +69,6 @@ function SiteHeader() {
         </nav>
         <div className="ms-auto flex items-center gap-2">
           <LanguageSwitcher />
-          <a href={DEMO_HREF} className={cn(buttonVariants({ variant: "outline" }), "hidden h-10 px-4 sm:inline-flex")}>
-            {t("website.tryDemo")}
-          </a>
           <Link href="/login" className={cn(buttonVariants(), "h-10 px-5")}>
             {t("website.signIn")}
           </Link>
@@ -88,7 +80,6 @@ function SiteHeader() {
 
 function Hero() {
   const t = useT()
-  const highlights = [t("website.hl1"), t("website.hl2"), t("website.hl3")]
   return (
     <section className="border-b bg-white">
       <div className={cn(CONTAINER, "flex flex-col items-center gap-14 py-16 text-center sm:py-24")}>
@@ -96,25 +87,17 @@ function Hero() {
           <p className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3.5 py-1.5 text-sm font-medium text-primary">
             <BriefcaseBusinessIcon className="size-4" /> {t("website.heroBadge")}
           </p>
-          <h1 className="text-4xl leading-[1.1] font-bold tracking-tight sm:text-6xl">
-            {t("website.heroTitle1")} <span className="text-primary">{t("website.heroTitle2")}</span>
+          <h1 className="text-3xl leading-[1.15] font-bold tracking-tight sm:text-6xl">
+            {/* One line each */}
+            <span className="block">{t("website.heroTitle1")}</span>
+            <span className="block text-primary">{t("website.heroTitle2")}</span>
           </h1>
           <p className="max-w-2xl text-lg leading-relaxed text-gray-600 sm:text-xl">{t("website.heroText")}</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-12 px-6 text-base")}>
               {t("website.getStarted")} <ArrowRightIcon className="rtl:rotate-180" />
             </Link>
-            <a href={DEMO_HREF} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 px-6 text-base")}>
-              <PlayIcon /> {t("website.tryDemo")}
-            </a>
           </div>
-          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600">
-            {highlights.map((h) => (
-              <li key={h} className="flex items-center gap-1.5">
-                <CircleCheckIcon className="size-4 text-emerald-600" /> {h}
-              </li>
-            ))}
-          </ul>
         </div>
         <HeroArt />
       </div>
@@ -290,9 +273,6 @@ function CallToAction() {
             <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-12 bg-white px-6 text-base text-primary hover:bg-gray-100")}>
               {t("website.getStarted")} <ArrowRightIcon className="rtl:rotate-180" />
             </Link>
-            <a href={DEMO_HREF} className={cn(buttonVariants({ size: "lg" }), "h-12 border border-white bg-primary px-6 text-base text-white hover:bg-white hover:text-primary")}>
-              <PlayIcon /> {t("website.tryDemo")}
-            </a>
           </div>
         </div>
       </div>

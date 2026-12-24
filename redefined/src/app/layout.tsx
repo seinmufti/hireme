@@ -1,5 +1,7 @@
+import { IS_DEMO } from "@/lib/mode"
 import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono, Lato, Noto_Sans_Arabic } from "next/font/google"
+import { PageBackground } from "@/components/page-background"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { dirFor } from "@/i18n/locales"
@@ -17,6 +19,8 @@ const cvText = Lato({ variable: "--font-cv", subsets: ["latin"], weight: ["400",
 export const metadata: Metadata = {
   title: "HireMe",
   description: "HireMe — the talent pool connecting employers and job seekers.",
+  // The demo is only for testing: search engines leave it out
+  ...(IS_DEMO && { robots: { index: false, follow: false } }),
 }
 
 // Phones: the page may run under the notch and home bar; the header, tab bar, floating buttons and side padding keep clear (safe-area insets)
@@ -33,6 +37,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} ${cvText.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <PageBackground />
         <I18nProvider locale={locale}>
           <div className="flex min-h-dvh flex-col">
             <TooltipProvider>{children}</TooltipProvider>

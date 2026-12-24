@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useT } from "@/i18n/provider"
-import { BASE_PATH, IS_DEMO } from "@/lib/mode"
+import { IS_DEMO } from "@/lib/mode"
 import { reloadRealData, useBackend } from "@/lib/real-sync"
 import { useStore } from "@/lib/store"
 import { supabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 
-/** Real version without its Supabase project yet: say so, and point to the demo. */
+/** Real version without its Supabase project yet: say so. (Never point to the demo: it's only for testing.) */
 export function NotSetUp() {
   const t = useT()
   return (
@@ -25,9 +25,6 @@ export function NotSetUp() {
         <WithBrand text={t("auth.notSetUpTitle")} />
       </h1>
       <p className="max-w-sm text-sm text-muted-foreground">{t("auth.notSetUpBody")}</p>
-      <a href={`${BASE_PATH}/demo`} className="mt-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-        {t("auth.openDemo")}
-      </a>
     </main>
   )
 }

@@ -79,7 +79,7 @@ export function JobDetail({
         {/* The employer's own job on phones: Edit, Close and the applicant count first, above the description */}
         <aside className={cn("space-y-4", (isOwner || (pane && myApplication)) && "order-first", isOwner && "lg:order-none", pane && "px-5 pb-6 sm:px-6", pane && myApplication && "pt-5 pb-0 sm:pt-6")}>
           {isOwner ? (
-            <div className="space-y-3 rounded-xl border bg-card p-5">
+            <div className="space-y-3 rounded-xl border border-primary/20 bg-brand-soft p-5">
               <p className="flex items-center gap-2 text-sm">
                 <BellIcon className="size-4 text-muted-foreground" />
                 {notified === 1 ? t("jobs.notifiedOne") : t("jobs.notified", { count: notified })}
@@ -105,7 +105,7 @@ export function JobDetail({
               </div>
             </div>
           ) : panel && (
-            <div className={cn("space-y-3", !pane && "rounded-xl border bg-card p-5")}>
+            <div className={cn("space-y-3", !pane && "rounded-xl border border-primary/20 bg-brand-soft p-5")}>
               {isSeeker && <ApplyPanel job={job} viewer={viewer} />}
               {viewer.role === "GUEST" && takesApplications(job) && (
                 <Link href="/login" className={buttonVariants({ className: "w-full" })}>
@@ -159,7 +159,7 @@ export function JobBody({ job, talent, action }: { job: Job; talent?: MatchableT
       })}
     </ul>
   )
-  const heading = "mb-2 text-sm font-semibold"
+  const heading = "mb-2 text-sm font-semibold text-primary"
   return (
     <>
       <header className="space-y-4">

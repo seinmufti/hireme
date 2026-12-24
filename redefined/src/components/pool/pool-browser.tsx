@@ -4,6 +4,7 @@ import { useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { useMemo, useState } from "react"
 import { BookmarkIcon, EyeIcon, SearchIcon, UsersIcon, XIcon } from "lucide-react"
+import { PageBanner } from "@/components/page-banner"
 import { Button } from "@/components/ui/button"
 import { postsJobs, type Role } from "@/lib/options"
 import { useT } from "@/i18n/provider"
@@ -78,19 +79,17 @@ export function PoolBrowser({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("pool.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {talents.length === 1 ? t("pool.sharedOne") : t("pool.shared", { count: talents.length })}
-          </p>
-        </div>
-        {!canMessage && (
-          <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">
-            <EyeIcon className="size-4" /> {t("pool.readOnly", { role: t(`roles.${viewer.role}`) })}
-          </div>
-        )}
-      </div>
+      <PageBanner
+        title={t("pool.title")}
+        subtitle={talents.length === 1 ? t("pool.sharedOne") : t("pool.shared", { count: talents.length })}
+        actions={
+          !canMessage && (
+            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">
+              <EyeIcon className="size-4" /> {t("pool.readOnly", { role: t(`roles.${viewer.role}`) })}
+            </div>
+          )
+        }
+      />
 
       <div className="z-30 -mx-4 space-y-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:sticky lg:top-14 lg:-mx-8 lg:px-8">
         <div className="flex flex-wrap items-center gap-3">

@@ -1,5 +1,6 @@
 "use client"
 
+import { PageBanner } from "@/components/page-banner"
 import { JobForm } from "@/components/jobs/job-form"
 import { useT } from "@/i18n/provider"
 import { useStore } from "@/lib/store"
@@ -16,7 +17,7 @@ export function EditJobView({ id }: { id: string }) {
   if (!job) return <JobNotFound />
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("jobs.editTitle")}</h1>
+      <PageBanner title={t("jobs.editTitle")} subtitle={<bdi>{job.title}</bdi>} />
       <JobForm key={job.id} job={job} />
     </div>
   )

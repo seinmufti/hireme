@@ -141,11 +141,11 @@ export function SeekerProfile({ user }: { user: User }) {
       <>
         <div className="mx-auto max-w-3xl divide-y divide-border/60 overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/60">
           {/* Who they are, whether employers can find them (and what's still needed), the CV's strength, then what to do */}
-          <div id="cv-top" className="space-y-5 p-5 sm:p-8">
+          <div id="cv-top" className="space-y-4 bg-brand-soft p-5 sm:p-6">
             <div className="flex items-center gap-4 sm:gap-5">
               <PhotoWithPencil user={user} />
               <div className="min-w-0 flex-1">
-                <h1 className="text-2xl font-semibold tracking-tight break-words">{user.name}</h1>
+                <h1 className="text-xl font-semibold tracking-tight break-words">{user.name}</h1>
                 {user.title ? (
                   <p className="text-muted-foreground"><bdi>{user.title}</bdi></p>
                 ) : (
@@ -169,7 +169,7 @@ export function SeekerProfile({ user }: { user: User }) {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-sm text-muted-foreground">{t("seeker.stillNeeded")}</span>
                   {missing.map((s) => (
-                    <button key={s} type="button" onClick={() => openAt(s)} className="flex items-center gap-1 rounded-full border px-3 py-1 text-sm hover:bg-muted">
+                    <button key={s} type="button" onClick={() => openAt(s)} className="flex items-center gap-1 rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted">
                       <PlusIcon className="size-3.5 text-muted-foreground" /> {sectionTitle(t, s)}
                     </button>
                   ))}
@@ -272,7 +272,7 @@ function Card({
       )}
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className={cn("text-sm font-medium", needsDetails ? "text-amber-900" : "text-muted-foreground")}>
+        <h2 className={cn("text-sm font-medium", needsDetails ? "text-amber-900" : "text-primary")}>
           {title}
           {needsDetails && <span className="ms-2 text-xs font-normal">{t("seeker.requiredMissing")}</span>}
           {note && <span className="ms-2 text-xs font-normal">{note}</span>}
@@ -1123,7 +1123,7 @@ export function CvContents({ floating }: { floating?: boolean }) {
   return (
     <nav
       aria-label={t("seeker.contents")}
-      className={floating ? "fixed top-28 hidden w-48 min-[1200px]:block" : "rounded-3xl border border-border/60 bg-card py-5 pe-4 ps-3"}
+      className={floating ? "fixed top-28 hidden w-48 min-[1200px]:block" : "pomegranate rounded-3xl py-5 pe-4 ps-3"}
       style={floating ? { insetInlineStart: "calc(50% - 24rem - 13.5rem)" } : undefined}
     >
       <div className="mb-2 flex items-center justify-between gap-2 px-3">
@@ -1195,7 +1195,7 @@ export function CvContents({ floating }: { floating?: boolean }) {
                 onClick={() => removeExtra(extra)}
                 aria-label={t("seeker.removeSectionNamed", { section: sectionTitle(t, s) })}
                 title={t("seeker.removeSectionNamed", { section: sectionTitle(t, s) })}
-                className="absolute start-[9px] top-1/2 -translate-y-1/2 rounded-md p-1 text-red-600 transition-colors hover:bg-red-50"
+                className="absolute start-[9px] top-1/2 -translate-y-1/2 rounded-md p-1 text-destructive transition-colors hover:bg-muted"
               >
                 <MinusIcon className="size-4" />
               </button>

@@ -45,6 +45,8 @@ const nextConfig: NextConfig = {
       // The app's root: sign-in, which sends signed-in people on to their home page
       { source: "/", destination: "/login", permanent: false },
       { source: "/accounts", destination: "/login", permanent: false },
+      // The landing page's first address
+      ...(isDemo ? [] : [{ source: "/website", destination: "/landingpage", permanent: false }]),
     ]
   },
   async headers() {

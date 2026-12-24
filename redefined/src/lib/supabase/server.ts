@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import { cookies } from "next/headers"
 import { BACKEND_READY, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/mode"
+import { NOT_KEPT_COOKIE, keepOptions } from "./keep"
 
 /**
  * Redirects to a path on the same site. Relative on purpose: behind nordlyssolutions.com's proxy the request
@@ -20,7 +21,7 @@ export async function serverSupabase(): Promise<SupabaseClient | null> {
       getAll: () => store.getAll(),
       setAll: (list) => {
         try {
-          for (const { name, value, options } of list) store.set(name, value, options)
+          for (const { name, value, options } of list) store.set(name, value, keepOptions(options, store.has(NOT_KEPT_COOKIE)))
         } catch {
           // Called from a server page: cookies are refreshed by the proxy instead
         }

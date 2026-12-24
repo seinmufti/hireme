@@ -92,8 +92,8 @@ export function CompanyView({ id }: { id: string }) {
 
         {/* The right column: its open jobs as a list */}
         <div className="min-w-0 space-y-4">
-        <aside className="no-scrollbar space-y-2 rounded-xl border bg-muted/30 p-3 lg:sticky lg:top-[calc(3.5rem+1.5rem)] lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
-          <h2 className="px-1 pt-1 text-xs font-medium text-muted-foreground">
+        <aside className="no-scrollbar space-y-2 rounded-xl border border-primary/20 bg-brand-soft p-3 lg:sticky lg:top-[calc(3.5rem+1.5rem)] lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+          <h2 className="px-1 pt-1 text-xs font-medium text-primary">
             {jobs.length === 1
               ? t("companies.openJobsAtOne", { company: company.company || company.name })
               : t("companies.openJobsAt", { count: jobs.length, company: company.company || company.name })}

@@ -30,12 +30,12 @@ export function NavLinks({ links }: { links: NavLink[] }) {
             onClick={() => active && window.scrollTo({ top: 0, behavior: "smooth" })}
             className={cn(
               "flex h-9 items-center gap-2 rounded-full px-4 whitespace-nowrap text-sm font-medium transition-colors",
-              active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {l.label}
             {!!l.badge && (
-              <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary-foreground">
+              <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold", active ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground")}>
                 {l.badge}
               </span>
             )}

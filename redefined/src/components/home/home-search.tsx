@@ -41,13 +41,13 @@ export function HomeSearch() {
     { label: t("jobs.form.onSite"), href: "/jobs?location=OnSite" },
   ]
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <form
         onSubmit={(e) => {
           e.preventDefault()
           search()
         }}
-        className="flex flex-col gap-2 rounded-3xl bg-card p-2 shadow-lg shadow-primary/5 ring-1 ring-border/70 sm:flex-row sm:items-center sm:rounded-full"
+        className="paper flex flex-col gap-2 rounded-3xl bg-card p-1.5 shadow-sm sm:flex-row sm:items-center sm:rounded-full"
       >
         <label className="flex min-w-0 flex-1 items-center gap-2.5 px-4">
           <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -56,14 +56,14 @@ export function HomeSearch() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("home.searchWhat")}
             aria-label={t("home.searchWhat")}
-            className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+            className="h-9 min-w-0 flex-1 bg-transparent text-base sm:text-sm outline-none placeholder:text-muted-foreground"
           />
         </label>
         <span className="hidden h-7 w-px bg-border sm:block" aria-hidden />
         <div className="flex items-center gap-2 px-3 sm:w-56">
           <MapPinIcon className="size-5 shrink-0 text-muted-foreground" />
           <Select items={locations} value={location} onValueChange={(v) => v && setLocation(v)}>
-            <SelectTrigger className="h-11 w-full border-0 bg-transparent px-1 text-base shadow-none" aria-label={t("home.searchLocation")}>
+            <SelectTrigger className="h-9 w-full border-0 bg-transparent px-1 text-base sm:text-sm shadow-none" aria-label={t("home.searchLocation")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -73,14 +73,14 @@ export function HomeSearch() {
             </SelectContent>
           </Select>
         </div>
-        <button type="submit" className="h-12 rounded-full bg-primary px-7 text-base font-medium text-primary-foreground transition hover:bg-primary/90">
+        <button type="submit" className="h-9 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90">
           {t("common.search")}
         </button>
       </form>
       {/* Quick picks */}
       <div className="flex flex-wrap justify-center gap-2">
         {quick.map((q) => (
-          <Link key={q.href} href={q.href} className="rounded-full bg-card px-3.5 py-1.5 text-sm text-muted-foreground ring-1 ring-border/70 transition hover:text-foreground hover:ring-primary/30">
+          <Link key={q.href} href={q.href} className="rounded-full bg-card px-3 py-1 text-xs text-muted-foreground ring-1 ring-border/70 transition hover:text-foreground hover:bg-muted">
             {q.label}
           </Link>
         ))}

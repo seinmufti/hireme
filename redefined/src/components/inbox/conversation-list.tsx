@@ -37,7 +37,7 @@ export function ConversationList({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="border-b px-5 py-4">
+      <div className="pomegranate px-5 py-3">
         <h1 className="font-semibold">{t("inbox.title")}</h1>
         <p className="text-xs text-muted-foreground">{items.length === 1 ? t("inbox.conversation") : t("inbox.conversations", { count: items.length })}</p>
       </div>

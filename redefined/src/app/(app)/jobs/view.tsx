@@ -96,7 +96,7 @@ function SplitResults({
           )}
         </div>
       ) : (
-        <div className="-mx-4 space-y-1">
+        <div className="space-y-2">
           {results.map((j) => (
             <JobRow key={j.id} job={j} percent={isSeeker && talent ? matchPercent(talent, j) : undefined} onOpen={() => setOpenId(j.id)} canSave={isSeeker} active={j.id === openId} />
           ))}

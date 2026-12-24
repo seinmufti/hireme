@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { NOT_KEPT_COOKIE, keepOptions } from "@/lib/supabase/keep"
 
 // Real version: keeps the visitor's Supabase sign-in fresh on every page (the session cookie is renewed
 // before it expires). The demo has no sign-in, so it passes straight through.
@@ -17,7 +18,7 @@ export async function proxy(request: NextRequest) {
       setAll: (list) => {
         for (const { name, value } of list) request.cookies.set(name, value)
         response = NextResponse.next({ request })
-        for (const { name, value, options } of list) response.cookies.set(name, value, options)
+        for (const { name, value, options } of list) response.cookies.set(name, value, keepOptions(options, request.cookies.has(NOT_KEPT_COOKIE)))
       },
     },
   })

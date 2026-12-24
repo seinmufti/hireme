@@ -1,5 +1,6 @@
 "use client"
 
+import { BannerLogo } from "@/components/page-banner"
 import { useState } from "react"
 import { LinkIcon, MailIcon, MapPinIcon, PencilIcon, PhoneIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -49,18 +50,21 @@ function StaffProfile({ user }: { user: User }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {/* Phones: the name and role wrap instead of being cut short, and Edit profile goes under them */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="pomegranate relative flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl px-4 py-3 shadow-sm sm:px-5">
+        <BannerLogo />
         {/* Employers: their company's logo (shown on their jobs); recruiters: their initials */}
-        {user.role === "EMPLOYER" ? <CompanyLogo employer={user} size={72} /> : <UserAvatar name={user.name} color={user.avatarColor} size={72} />}
-        <div className="min-w-0 grow basis-48">
+        <div className={cn("relative shrink-0 bg-white p-0.5", user.role === "EMPLOYER" ? "rounded-2xl" : "rounded-full")}>
+          {user.role === "EMPLOYER" ? <CompanyLogo employer={user} size={48} /> : <UserAvatar name={user.name} color={user.avatarColor} size={48} />}
+        </div>
+        <div className="relative min-w-0 grow basis-48">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="text-xl font-semibold tracking-tight break-words sm:truncate sm:text-2xl">{heading}</h1>
+            <h1 className="text-lg font-semibold tracking-tight break-words sm:truncate">{heading}</h1>
             <Badge variant="secondary">{t(`roles.${user.role}`)}</Badge>
           </div>
-          {subtitle && <p className="text-muted-foreground sm:truncate">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-muted-foreground sm:truncate">{subtitle}</p>}
         </div>
         {!editing && (
-          <Button variant="ghost" className={cn(EDIT_LINK, "max-sm:-ms-2")} onClick={() => setEditing(true)}>
+          <Button variant="ghost" className={cn(EDIT_LINK, "relative max-sm:-ms-2")} onClick={() => setEditing(true)}>
             <PencilIcon /> {t("profile.editProfile")}
           </Button>
         )}
@@ -74,7 +78,7 @@ function StaffProfile({ user }: { user: User }) {
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-xl border bg-card p-6">
-      <h2 className="mb-3 text-sm font-medium text-muted-foreground">{title}</h2>
+      <h2 className="mb-3 text-sm font-medium text-primary">{title}</h2>
       {children}
     </section>
   )

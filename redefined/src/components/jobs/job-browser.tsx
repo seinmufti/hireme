@@ -8,6 +8,7 @@ import { CompanyLogo } from "@/components/company-logo"
 import { FilterDropdown } from "@/components/pool/filter-dropdown"
 import { useT } from "@/i18n/provider"
 import type { Translate } from "@/i18n/translate"
+import { PageBanner } from "@/components/page-banner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -254,24 +255,25 @@ export function JobBrowser({
     )
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">{title ?? t("jobs.title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("jobs.resultCount", { shown: results.length, total: open.length })}
-            {query.trim() && <> {t("jobs.resultFor", { q: query.trim() })}</>}
-          </p>
-        </div>
-
-        {/* One search; the filters under it on wide screens, behind one button on smaller ones */}
+        <PageBanner
+          title={title ?? t("jobs.title")}
+          subtitle={
+            <>
+              {t("jobs.resultCount", { shown: results.length, total: open.length })}
+              {query.trim() && <> {t("jobs.resultFor", { q: query.trim() })}</>}
+            </>
+          }
+        >
+          {/* One search; the filters are under the banner on wide screens, behind one button on smaller ones */}
         <div className="flex gap-2">
-          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-card px-4 shadow-sm ring-1 ring-border/70 focus-within:ring-primary/40">
+          <label className="paper flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-card px-4 shadow-sm ring-1 ring-border/70 focus-within:ring-primary/40">
             <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("jobs.searchPlaceholder")}
               aria-label={t("jobs.searchLabel")}
-              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
             />
             {query && (
               <button type="button" onClick={() => setSearch("")} aria-label={t("search.clear")} className="rounded-full p-1 text-muted-foreground hover:bg-muted">
@@ -282,12 +284,13 @@ export function JobBrowser({
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="relative flex h-12 shrink-0 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium shadow-sm ring-1 ring-border/70 hover:bg-muted lg:hidden"
+            className="paper relative flex h-10 shrink-0 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium shadow-sm ring-1 ring-border/70 hover:bg-muted lg:hidden"
           >
             <SlidersHorizontalIcon className="size-4" /> <span className="hidden sm:inline">{t("jobs.filters")}</span>
             {filterCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-primary-foreground tabular-nums">{filterCount}</span>}
           </button>
         </div>
+        </PageBanner>
         <div className="hidden flex-wrap items-center gap-2 lg:flex">
           {defs.map((def) => (
             <FilterDropdown

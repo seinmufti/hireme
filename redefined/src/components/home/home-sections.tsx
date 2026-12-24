@@ -20,7 +20,7 @@ export function CompaniesCarousel() {
   const row = [...half, ...half]
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold tracking-tight">{t("home.companiesTitle")}</h2>
+      <h2 className="border-s-4 border-primary ps-3 text-xl font-semibold tracking-tight">{t("home.companiesTitle")}</h2>
       <div className="group relative overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
         <ul className="animate-marquee flex w-max gap-3 group-hover:[animation-play-state:paused] rtl:[animation-direction:reverse]">
           {row.map((c, i) => (
@@ -73,7 +73,7 @@ export function AboutUs() {
         {/* Our mission and our vision */}
         <ul className="grid gap-3">
           {parts.map((p) => (
-            <li key={p.title} className="space-y-1.5 rounded-2xl bg-muted/60 p-5">
+            <li key={p.title} className="pomegranate space-y-1.5 rounded-2xl p-5">
               <p className="flex items-center gap-2.5 font-medium">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-primary">
                   <p.icon className="size-4" />
@@ -88,8 +88,8 @@ export function AboutUs() {
       {/* What HireMe does, under them */}
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {points.map((p) => (
-          <li key={p.title} className="space-y-1.5 rounded-2xl bg-muted/60 p-5">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-primary">
+          <li key={p.title} className="space-y-1.5 rounded-2xl bg-brand-soft p-5">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <p.icon className="size-4" />
             </span>
             <p className="text-sm font-medium">{p.title}</p>
@@ -133,7 +133,7 @@ const SOCIALS: { name: string; href: string; path: string }[] = [
 export function ContactUs() {
   const t = useT()
   return (
-    <footer className="space-y-6 border-t pt-10 text-center">
+    <footer className="pomegranate space-y-6 rounded-3xl px-6 pt-10 pb-5 text-center">
       <div className="space-y-2">
         <h2 className="text-lg font-semibold tracking-tight">{t("home.contactTitle")}</h2>
         <p className="mx-auto max-w-md text-sm text-muted-foreground">{t("home.contactText")}</p>

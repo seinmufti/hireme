@@ -1003,6 +1003,7 @@ const en = {
     noAccount: "New to HireMe?",
     haveAccount: "Already have an account?",
     forgot: "Forgot password?",
+    keepSignedIn: "Keep me signed in",
     backToSignIn: "Back to sign in",
     sendLink: "Send reset link",
     savePassword: "Save password",
@@ -1019,8 +1020,7 @@ const en = {
     awaitingBody: "HireMe checks every employer before they can see job seekers' CVs or post job listings. Sign in again once you're approved, usually within a day.",
     continue: "Continue",
     notSetUpTitle: "HireMe isn't connected yet",
-    notSetUpBody: "The real version needs its database. Meanwhile, try the demo.",
-    openDemo: "Open the demo",
+    notSetUpBody: "Please try again a little later.",
   },
 } as const
 

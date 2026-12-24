@@ -1,5 +1,6 @@
 "use client"
 
+import { PageBanner } from "@/components/page-banner"
 import { useMemo } from "react"
 import Link from "next/link"
 import { BellIcon, CopyIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react"
@@ -35,19 +36,20 @@ export function MyJobsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("jobs.myPosts")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("jobs.postsCount", { open: jobs.filter((j) => j.open).length })}
-          </p>
-          {/* What this page is for, in a line */}
-          <p className="mt-1 text-sm text-muted-foreground">{t("jobs.postsIntro")}</p>
-        </div>
-        <Link href="/jobs/new" className={buttonVariants()}>
-          <PlusIcon /> {t("jobs.postJob")}
-        </Link>
-      </div>
+      <PageBanner
+        title={t("jobs.myPosts")}
+        subtitle={
+          <>
+            {/* What this page is for, in a line */}
+            {t("jobs.postsCount", { open: jobs.filter((j) => j.open).length })} · {t("jobs.postsIntro")}
+          </>
+        }
+        actions={
+          <Link href="/jobs/new" className={cn(buttonVariants(), "h-9 rounded-full px-4")}>
+            <PlusIcon /> {t("jobs.postJob")}
+          </Link>
+        }
+      />
 
       {jobs.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card py-16 text-center">
