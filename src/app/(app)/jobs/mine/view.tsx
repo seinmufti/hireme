@@ -3,12 +3,12 @@
 import { ON_BANNER, PageHeader } from "@/components/page-header"
 import { useMemo } from "react"
 import Link from "next/link"
-import { BellIcon, SparklesIcon, CopyIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react"
+import { BellIcon, CircleXIcon, CopyIcon, PencilIcon, PlusIcon, RotateCcwIcon, SparklesIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 import { HireMeLogo } from "@/components/jobs/job-company"
 import { useDeadlineLabel } from "@/components/jobs/job-meta"
 import { useLocationLabel, useT, useTimeAgo } from "@/i18n/provider"
-import { Button, buttonVariants, EDIT_LINK } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { listingMissing, useStore } from "@/lib/store"
 import { matchPercent } from "@/lib/matching"
 import { toPoolTalent } from "@/lib/pool-talent"
@@ -17,6 +17,10 @@ import { CompanyLogo } from "@/components/company-logo"
 import { POSTERS } from "@/lib/options"
 import { useRoleGuard } from "@/lib/use-role-guard"
 import { cn } from "@/lib/utils"
+
+// A job's numbers, and its buttons: each kind looks the same
+const STAT = "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+const ACTION = cn(buttonVariants({ variant: "outline" }), "h-9 px-3 sm:min-w-24")
 
 // An employer's (or recruiter's) own job posts: open ones first, then closed ones, newest first.
 export function MyJobsView() {
@@ -90,58 +94,58 @@ export function MyJobsView() {
             // Job seekers in the Pool who match this job by at least 75%
             const estimated = pool.filter((p) => matchPercent(p, j) >= 75).length
             return (
-              // Phones: the job on its own line, its numbers and buttons wrapping underneath
-              <li key={j.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-5 md:flex-nowrap", !j.open && "bg-muted/30")}>
-                <div className="min-w-0 basis-full md:flex-1 md:basis-0">
-                  <div className="flex items-center gap-2">
-                    <Link href={`/jobs/${j.id}`} className="truncate font-medium hover:underline">
+              // The job and its numbers on the left, what to do with it on the right (under it on phones)
+              <li key={j.id} className={cn("flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6", !j.open && "bg-muted/30")}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-2">
+                    <Link href={`/jobs/${j.id}`} className="min-w-0 text-base font-semibold break-words hover:underline">
                       {j.title}
                     </Link>
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-xs font-medium",
+                        "mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
                         j.open ? "bg-emerald-50 text-emerald-900" : "bg-muted text-muted-foreground"
                       )}
                     >
                       {j.open ? t("jobs.open") : t("jobs.closed")}
                     </span>
                   </div>
-                  <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-                    <p className="truncate">
-                      {[j.viaHireMe && j.company, j.category, locationLabel(j.location), j.contractType, t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}
-                    </p>
+                  <p className="mt-1 text-sm">{[j.viaHireMe && j.company, j.category, locationLabel(j.location), j.contractType].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{[t("jobs.postedAgo", { time: timeAgo(j.createdAt) }), deadline(j)].filter(Boolean).join(" · ")}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Link href={`/jobs/${j.id}#applicants`} className={cn(STAT, "font-medium hover:bg-muted")}>
+                      <UsersIcon className="size-3.5 text-primary" /> {applied === 1 ? t("jobs.applicantsOne") : t("jobs.applicants", { count: applied })}
+                    </Link>
+                    <span className={STAT} title={t("jobs.notifiedTitle")}>
+                      <BellIcon className="size-3.5 text-primary" /> {t("jobs.notifiedShort", { count: notified })}
+                    </span>
                     <Tooltip>
-                      <TooltipTrigger className="flex shrink-0 cursor-help items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-primary">
-                        <SparklesIcon className="size-3" /> {estimated === 1 ? t("jobs.estimatedCandidateOne") : t("jobs.estimatedCandidates", { count: estimated })}
+                      <TooltipTrigger className={cn(STAT, "cursor-help")}>
+                        <SparklesIcon className="size-3.5 text-primary" /> {estimated === 1 ? t("jobs.estimatedCandidateOne") : t("jobs.estimatedCandidates", { count: estimated })}
                       </TooltipTrigger>
                       <TooltipContent side="bottom" className="max-w-64">{t("jobs.estimatedHint")}</TooltipContent>
                     </Tooltip>
                   </div>
                 </div>
-                <Link href={`/jobs/${j.id}#applicants`} className="flex shrink-0 items-center gap-1.5 text-sm hover:underline">
-                  <UsersIcon className="size-3.5 text-muted-foreground" /> {applied === 1 ? t("jobs.applicantsOne") : t("jobs.applicants", { count: applied })}
-                </Link>
-                <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground" title={t("jobs.notifiedTitle")}>
-                  <BellIcon className="size-3.5" /> {t("jobs.notifiedShort", { count: notified })}
-                </span>
-                <Link href={`/jobs/${j.id}/edit`} className={buttonVariants({ variant: "ghost", size: "sm", className: EDIT_LINK })}>
-                  <PencilIcon /> {t("common.edit")}
-                </Link>
-                {/* A new post starting from this one */}
-                <Link href={`/jobs/new?from=${j.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                  <CopyIcon /> {t("jobs.duplicate")}
-                </Link>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-20"
-                  onClick={() => {
-                    setJobOpen(j.id, !j.open)
-                    toast.success(j.open ? t("jobs.jobClosed") : t("jobs.jobReopened"))
-                  }}
-                >
-                  {j.open ? t("jobs.close") : t("jobs.reopen")}
-                </Button>
+                <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex">
+                  <Link href={`/jobs/${j.id}/edit`} className={ACTION}>
+                    <PencilIcon /> {t("common.edit")}
+                  </Link>
+                  {/* A new post starting from this one */}
+                  <Link href={`/jobs/new?from=${j.id}`} className={ACTION}>
+                    <CopyIcon /> {t("jobs.duplicate")}
+                  </Link>
+                  <Button
+                    variant="outline"
+                    className={ACTION}
+                    onClick={() => {
+                      setJobOpen(j.id, !j.open)
+                      toast.success(j.open ? t("jobs.jobClosed") : t("jobs.jobReopened"))
+                    }}
+                  >
+                    {j.open ? <CircleXIcon /> : <RotateCcwIcon />} {j.open ? t("jobs.close") : t("jobs.reopen")}
+                  </Button>
+                </div>
               </li>
             )
           })}

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { TagPicker } from "@/components/profile/cv-fields"
 import { useT } from "@/i18n/provider"
+import { SuggestInput, SuggestList } from "./suggest-inputs"
 import { HIREME, JOB_CITIES, today, WORKPLACES, workplaceOf, type WorkplaceKind } from "@/lib/jobs"
 import { JOB_TEMPLATES } from "@/data/job-templates"
 import { CONTRACT_TYPES, EDUCATION, FIELDS_OF_STUDY, GENDERS, HARD_SKILLS, JOB_CATEGORIES, LANGUAGES, MAIN_LANGUAGES, SOFT_SKILLS } from "@/lib/options"
@@ -81,64 +82,6 @@ function Choice({ label, value, options, onChange, placeholder }: { label: strin
         ))}
       </SelectContent>
     </Select>
-  )
-}
-
-/** Skills as chips: type one and press Enter (or comma). Suggestions come from other job posts. */
-function SkillsInput({
-  value,
-  onChange,
-  suggestions,
-  listId = "job-skill-suggestions",
-  placeholder,
-}: {
-  value: string[]
-  onChange: (v: string[]) => void
-  suggestions: string[]
-  listId?: string
-  placeholder?: string
-}) {
-  const t = useT()
-  const [draft, setDraft] = useState("")
-  const add = (raw: string) => {
-    const skill = raw.trim().replace(/\s+/g, " ")
-    if (skill && !value.some((s) => s.toLowerCase() === skill.toLowerCase())) onChange([...value, skill])
-    setDraft("")
-  }
-  const left = suggestions.filter((s) => !value.some((v) => v.toLowerCase() === s.toLowerCase()))
-  return (
-    <div className="space-y-2">
-      <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-2 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-        {value.map((s) => (
-          <span key={s} className="flex items-center gap-1 rounded-full bg-muted py-0.5 ps-2 pe-1 text-xs">
-            {s}
-            <button type="button" aria-label={t("jobs.form.removeSkill", { skill: s })} onClick={() => onChange(value.filter((x) => x !== s))} className="rounded-full p-0.5 hover:bg-background">
-              <XIcon className="size-3" />
-            </button>
-          </span>
-        ))}
-        <input
-          value={draft}
-          list={listId}
-          onChange={(e) => (e.target.value.endsWith(",") ? add(e.target.value.slice(0, -1)) : setDraft(e.target.value))}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault()
-              add(draft)
-            } else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1))
-          }}
-          onBlur={() => draft && add(draft)}
-          placeholder={value.length ? t("jobs.form.addAnother") : (placeholder ?? t("jobs.form.skillsPlaceholder"))}
-          className="h-7 min-w-40 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          aria-label={t("jobs.form.addSkill")}
-        />
-        <datalist id={listId}>
-          {left.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-      </div>
-    </div>
   )
 }
 
@@ -370,11 +313,11 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
     languages: {
       title: t("jobs.form.languages"),
       body: (
-        <SkillsInput
+        <SuggestList
           value={value.languages ?? []}
           onChange={(v) => set("languages", v)}
           suggestions={[...MAIN_LANGUAGES, ...LANGUAGES.filter((l) => !MAIN_LANGUAGES.includes(l))]}
-          listId="job-language-suggestions"
+          label={t("jobs.form.languages")}
           placeholder={t("jobs.form.languagesPlaceholder")}
         />
       ),
@@ -394,7 +337,7 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
                   <Choice label={t("jobs.form.educationLevel")} value={ed.level} options={EDUCATION} onChange={(level) => change({ ...ed, level })} />
                 </Field>
                 <Field label={t("jobs.form.educationField")}>
-                  <Input className="h-9" list="job-study-fields" value={ed.field} onChange={(e) => change({ ...ed, field: e.target.value })} placeholder={t("jobs.form.educationFieldPlaceholder")} />
+                  <SuggestInput value={ed.field} onChange={(field) => change({ ...ed, field })} suggestions={FIELDS_OF_STUDY} label={t("jobs.form.educationField")} placeholder={t("jobs.form.educationFieldPlaceholder")} />
                 </Field>
                 {i > 0 ? (
                   <Button type="button" variant="ghost" size="icon" aria-label={t("jobs.form.removeEducation")} onClick={() => set("moreEducation", (value.moreEducation ?? []).filter((_, j) => j !== i - 1))}>
@@ -406,11 +349,6 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
               </div>
             )
           })}
-          <datalist id="job-study-fields">
-            {FIELDS_OF_STUDY.map((f) => (
-              <option key={f} value={f} />
-            ))}
-          </datalist>
           <Button type="button" variant="outline" size="sm" onClick={() => set("moreEducation", [...(value.moreEducation ?? []), { level: "", field: "" }])}>
             <PlusIcon /> {t("jobs.form.addEducation")}
           </Button>
@@ -551,12 +489,6 @@ export function JobForm({ job, from }: { job?: Job; from?: Job }) {
               <Checkbox checked={hiremeOnly} onCheckedChange={setHiremeOnly} />
               {t("jobs.form.hiremeOnly")}
             </label>
-            <p className="text-sm text-muted-foreground">
-              {t("jobs.form.shownAs")}{" "}
-              <span className="font-medium text-foreground">
-                {hiremeOnly || !company.trim() || company.trim() === HIREME ? HIREME : t("jobs.publishedByHireMe", { company: company.trim() })}
-              </span>
-            </p>
           </section>
         )}
 

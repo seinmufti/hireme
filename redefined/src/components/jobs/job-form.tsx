@@ -3,7 +3,7 @@
 import { API_BASE } from "@/lib/mode"
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, LoaderCircleIcon, SparklesIcon, XIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, LoaderCircleIcon, SparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -22,6 +22,7 @@ import { CURRENCIES, parseAmount } from "@/lib/salary"
 import { jobInputErrors, useCurrentUser, useStore, type JobError, type JobField } from "@/lib/store"
 import type { Job, JobInput, JobRequirements } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { SuggestInput, SuggestList } from "./suggest-inputs"
 
 /** Licenses and certificates often asked for in Iraq, offered while typing (any other can be written) */
 const COMMON_CERTIFICATES = [
@@ -115,64 +116,6 @@ function Pills({ label, value, options, onChange }: { label: string; value: stri
           {o.label}
         </button>
       ))}
-    </div>
-  )
-}
-
-/** Skills as chips: type one and press Enter (or comma). Suggestions come from other job posts. */
-function SkillsInput({
-  value,
-  onChange,
-  suggestions,
-  listId = "job-skill-suggestions",
-  placeholder,
-}: {
-  value: string[]
-  onChange: (v: string[]) => void
-  suggestions: string[]
-  listId?: string
-  placeholder?: string
-}) {
-  const t = useT()
-  const [draft, setDraft] = useState("")
-  const add = (raw: string) => {
-    const skill = raw.trim().replace(/\s+/g, " ")
-    if (skill && !value.some((s) => s.toLowerCase() === skill.toLowerCase())) onChange([...value, skill])
-    setDraft("")
-  }
-  const left = suggestions.filter((s) => !value.some((v) => v.toLowerCase() === s.toLowerCase()))
-  return (
-    <div className="space-y-2">
-      <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-2 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-        {value.map((s) => (
-          <span key={s} className="flex items-center gap-1 rounded-full bg-muted py-0.5 ps-2 pe-1 text-xs">
-            {s}
-            <button type="button" aria-label={t("jobs.form.removeSkill", { skill: s })} onClick={() => onChange(value.filter((x) => x !== s))} className="rounded-full p-0.5 hover:bg-background">
-              <XIcon className="size-3" />
-            </button>
-          </span>
-        ))}
-        <input
-          value={draft}
-          list={listId}
-          onChange={(e) => (e.target.value.endsWith(",") ? add(e.target.value.slice(0, -1)) : setDraft(e.target.value))}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault()
-              add(draft)
-            } else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1))
-          }}
-          onBlur={() => draft && add(draft)}
-          placeholder={value.length ? t("jobs.form.addAnother") : (placeholder ?? t("jobs.form.skillsPlaceholder"))}
-          className="h-7 min-w-40 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          aria-label={t("jobs.form.addSkill")}
-        />
-        <datalist id={listId}>
-          {left.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-      </div>
     </div>
   )
 }
@@ -429,12 +372,6 @@ export function JobForm({ job, from, forCompany }: { job?: Job; from?: Job; /** 
                     <Checkbox checked={hiremeOnly} onCheckedChange={setHiremeOnly} />
                     {t("jobs.form.hiremeOnly")}
                   </label>
-                  <p className="text-sm text-muted-foreground">
-                    {t("jobs.form.shownAs")}{" "}
-                    <span className="font-medium text-foreground">
-                      {hiremeOnly || !company.trim() || company.trim() === HIREME ? HIREME : t("jobs.publishedByHireMe", { company: company.trim() })}
-                    </span>
-                  </p>
                 </div>
               </Field>
             )}
@@ -480,11 +417,11 @@ export function JobForm({ job, from, forCompany }: { job?: Job; from?: Job; /** 
               <TagPicker value={value.skills} onChange={(v) => set("skills", v)} suggestions={competencies} placeholder={t("seeker.hardSkillsPlaceholder")} />
             </Field>
             <Field label={t("jobs.form.languages")} note={optional}>
-              <SkillsInput
+              <SuggestList
                 value={value.languages ?? []}
                 onChange={(v) => set("languages", v)}
                 suggestions={[...MAIN_LANGUAGES, ...LANGUAGES.filter((l) => !MAIN_LANGUAGES.includes(l))]}
-                listId="job-language-suggestions"
+                label={t("jobs.form.languages")}
                 placeholder={t("jobs.form.languagesPlaceholder")}
               />
             </Field>
@@ -501,19 +438,7 @@ export function JobForm({ job, from, forCompany }: { job?: Job; from?: Job; /** 
               </Field>
               {education.level && (
                 <Field label={t("jobs.form.educationField")}>
-                  <Input
-                    className="h-9"
-                    list="job-study-fields"
-                    aria-label={t("jobs.form.educationField")}
-                    value={education.field}
-                    onChange={(e) => set("education", { ...education, field: e.target.value })}
-                    placeholder={t("jobs.form.educationFieldPlaceholder")}
-                  />
-                  <datalist id="job-study-fields">
-                    {FIELDS_OF_STUDY.map((f) => (
-                      <option key={f} value={f} />
-                    ))}
-                  </datalist>
+                  <SuggestInput value={education.field} onChange={(field) => set("education", { ...education, field })} suggestions={FIELDS_OF_STUDY} label={t("jobs.form.educationField")} placeholder={t("jobs.form.educationFieldPlaceholder")} />
                 </Field>
               )}
             </div>
