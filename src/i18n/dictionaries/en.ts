@@ -30,6 +30,7 @@ const en = {
     GUEST: "Guest",
   },
   nav: {
+    admin: "Admin",
     cvBuilder: "CV builder",
     settings: "Settings",
     applications: "Applications",

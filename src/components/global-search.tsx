@@ -153,13 +153,13 @@ export function GlobalSearch({ user }: { user: User }) {
       type="button"
       onClick={() => setExpanded(true)}
       aria-label={t("search.label")}
-      className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground lg:hidden"
+      className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground xl:hidden"
     >
       <SearchIcon className="size-5" />
     </button>
     <div
       className={cn(
-        "lg:relative lg:block lg:w-64",
+        "xl:relative xl:block xl:w-64",
         expanded ? "fixed inset-x-0 top-0 z-50 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b bg-card px-4 pt-[env(safe-area-inset-top)] sm:px-6" : "hidden"
       )}
     >
@@ -168,7 +168,7 @@ export function GlobalSearch({ user }: { user: User }) {
       <input
         // Opened from the search icon: ready to type
         ref={(el) => {
-          if (el && expanded && document.activeElement !== el && window.innerWidth < 1024) el.focus()
+          if (el && expanded && document.activeElement !== el && window.innerWidth < 1280) el.focus()
         }}
         value={query}
         onChange={(e) => {
@@ -207,7 +207,7 @@ export function GlobalSearch({ user }: { user: User }) {
           setOpen(false)
         }}
         aria-label={t("common.close")}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted lg:hidden"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted xl:hidden"
       >
         <XIcon className="size-5" />
       </button>
@@ -217,7 +217,7 @@ export function GlobalSearch({ user }: { user: User }) {
           role="listbox"
           // Keeps the input focused (and the list open) while clicking inside it
           onMouseDown={(e) => e.preventDefault()}
-          className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-50 max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] overflow-y-auto border-b bg-popover p-1 shadow-lg lg:absolute lg:inset-x-auto lg:end-0 lg:top-11 lg:max-h-[min(30rem,calc(100dvh-8rem))] lg:w-96 lg:rounded-xl lg:border"
+          className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-50 max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] overflow-y-auto border-b bg-popover p-1 shadow-lg xl:absolute xl:inset-x-auto xl:end-0 xl:top-11 xl:max-h-[min(30rem,calc(100dvh-8rem))] xl:w-96 xl:rounded-xl xl:border"
         >
           {groups.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">

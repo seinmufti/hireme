@@ -44,8 +44,10 @@ async function access(): Promise<Access | null> {
   return mine.length ? { db, meId: me.id, owner: false, permissions: new Set(mine) } : null
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const me = await access()
+  // ?me: only whether they can open the admin page (for its tab)
+  if (new URL(request.url).searchParams.has("me")) return Response.json({ admin: !!me?.permissions.has("view") })
   if (!me || !me.permissions.has("view")) return fail(403, "Only HireMe admins can open this page.")
   const { db } = me
   const [profiles, privates, admins, owners] = await Promise.all([

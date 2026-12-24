@@ -30,6 +30,7 @@ const ar: DeepPartial<Messages> = {
     GUEST: "زائر",
   },
   nav: {
+    admin: "الإدارة",
     cvBuilder: "إنشاء السيرة الذاتية",
     settings: "الإعدادات",
     applications: "طلباتي",

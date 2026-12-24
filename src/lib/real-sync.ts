@@ -17,7 +17,7 @@ import type { Reference, Talent, User } from "@/lib/types"
 // The app's actions (apply, post a job, send a message...) are the demo's, unchanged.
 
 /** Where the real version is: still loading, signed out (browsing as a visitor), or signed in. */
-export const useBackend = create<{ status: "loading" | "signedOut" | "signedIn"; email: string; onboarded: boolean; approved: boolean; premium: boolean }>(() => ({
+export const useBackend = create<{ status: "loading" | "signedOut" | "signedIn"; email: string; onboarded: boolean; approved: boolean; premium: boolean; admin: boolean }>(() => ({
   status: "loading",
   email: "",
   onboarded: true,
@@ -25,6 +25,8 @@ export const useBackend = create<{ status: "loading" | "signedOut" | "signedIn";
   approved: true,
   // HireMe Premium, given by an admin (until premium_until)
   premium: false,
+  // Can open the admin page (shows its tab; the page and its server check for themselves)
+  admin: false,
 }))
 
 /** Signed-out visitors browse job listings as this guest (never saved). */
@@ -296,7 +298,13 @@ export function startRealSync() {
 
   const begin = async (userId: string | null, email: string) => {
     uid = userId
-    useBackend.setState({ status: "loading", email })
+    useBackend.setState({ status: "loading", email, admin: false })
+    if (userId)
+      fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/admin/users?me`)
+        .then((res) => res.json())
+        // (unless someone else signed in meanwhile)
+        .then((data) => uid === userId && useBackend.setState({ admin: data.admin === true }))
+        .catch(() => {})
     try {
       await loadAll(db, userId)
     } catch (e) {

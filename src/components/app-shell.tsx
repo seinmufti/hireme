@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BriefcaseIcon, Building2Icon, HomeIcon, MessageCircleIcon, SendIcon, UserIcon, UsersIcon } from "lucide-react"
+import { BriefcaseIcon, Building2Icon, HomeIcon, MessageCircleIcon, SendIcon, ShieldCheckIcon, UserIcon, UsersIcon } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { GlobalSearch } from "@/components/global-search"
 import { DevTools } from "@/components/dev-tools"
@@ -18,6 +18,7 @@ import { useI18n } from "@/i18n/provider"
 import { unreadCountFor, useCurrentUser, useStore } from "@/lib/store"
 import { BrandName } from "@/components/brand-name"
 import { confetti } from "@/lib/confetti"
+import { useBackend } from "@/lib/real-sync"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -32,6 +33,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const user = useCurrentUser()
   const unread = useStore((s) => (user && (user.role === "SEEKER" || postsJobs(user.role)) ? unreadCountFor(s, user.id) : 0))
   const role = user?.role
+  const isAdmin = useBackend((s) => s.admin)
   const homeHref = role ? homeFor(role) : "/login"
 
   const home = { href: "/home", label: t("nav.home"), icon: HomeIcon }
@@ -56,6 +58,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           : role === "GUEST"
             ? [jobs]
             : []
+  // Admins get the admin page too: a tab on laptops, in the menu under their picture on phones (the bottom bar is full)
+  const withAdmin: NavLink[] = isAdmin ? [...links, { href: "/admin", label: t("nav.admin"), icon: ShieldCheckIcon }] : links
 
   return (
     <>
@@ -81,7 +85,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </Link>
           {/* Smaller screens: the links are in the bar at the bottom */}
           <div className="hidden h-full items-stretch lg:flex">
-            <NavLinks links={links} />
+            <NavLinks links={withAdmin} />
           </div>
           {user && (
             <div className="ms-auto flex items-center gap-1 sm:gap-2 lg:gap-4">
@@ -94,7 +98,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               {(role === "SEEKER" || postsJobs(role)) && <NotificationBell />}
               {/* Their picture, on the far end of the bar: its menu has their Profile, the tabs, the CV builder,
                   Settings and Sign out (guests: Sign in) */}
-              <UserMenu user={user} links={links} />
+              <UserMenu user={user} links={withAdmin} />
             </div>
           )}
         </div>

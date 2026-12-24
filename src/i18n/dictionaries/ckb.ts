@@ -30,6 +30,7 @@ const ckb: DeepPartial<Messages> = {
     GUEST: "میوان",
   },
   nav: {
+    admin: "بەڕێوەبردن",
     cvBuilder: "دروستکردنی CV",
     settings: "ڕێکخستنەکان",
     applications: "داواکارییەکانم",

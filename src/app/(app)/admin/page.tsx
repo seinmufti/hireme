@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ADMIN_PERMISSIONS, PERMISSION_LABELS, type AdminPermission } from "@/lib/admin-permissions"
 import { IS_DEMO } from "@/lib/mode"
+import { reloadRealData } from "@/lib/real-sync"
 
 // Real version, the admin page: every account and its role. Creating recruiter accounts (nobody can sign up as one), approving
 // employers (before that they can't see the Pool or post jobs), giving job seekers Premium and giving co-admins
@@ -32,6 +33,7 @@ type Account = {
 }
 type Me = { id: string; owner: boolean; permissions: AdminPermission[] }
 
+const ROLE_LABELS: Record<string, string> = { SEEKER: "Job seeker", EMPLOYER: "Employer", RECRUITER: "Recruiter" }
 const GROUPS = { all: "All", seekers: "Job seekers", employers: "Employers", recruiters: "Recruiters", admins: "Admins" }
 type Group = keyof typeof GROUPS
 const inGroup = (a: Account, g: Group) =>
@@ -45,6 +47,9 @@ export default function AdminPage() {
   const [group, setGroup] = useState<Group>("all")
   const [editing, setEditing] = useState<Account | null>(null)
   const [creating, setCreating] = useState(false)
+  // Roles picked but not saved yet, by account
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const [savingRole, setSavingRole] = useState<string | null>(null)
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
 
   useEffect(() => {
@@ -76,9 +81,10 @@ export default function AdminPage() {
   const patch = (id: string, p: Partial<Account>) => setAccounts((list) => list?.map((a) => (a.id === id ? { ...a, ...p } : a)) ?? null)
   const change = async (account: Account, update: { role: string } | { approved: boolean } | { premium: boolean }, done: string) => {
     const data = await post(account, update)
-    if (!data) return
+    if (!data) return false
     patch(account.id, "premium" in update ? { premiumUntil: data.premiumUntil ?? null } : { ...update, ...("role" in update && { approved: data.approved }) })
     toast.success(`${account.name || account.email} ${done}`)
+    return true
   }
   const savePermissions = async (account: Account, admin: AdminPermission[]) => {
     const data = await post(account, { admin })
@@ -94,12 +100,26 @@ export default function AdminPage() {
     setCreating(false)
     toast.success(`${recruiter.name} can now sign in as a recruiter`)
   }
-  const setRole = (account: Account, role: string) => change(account, { role }, `is now ${role.toLowerCase()}`)
+  const unpick = (id: string) => setPicked((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== id)))
+  const saveRole = async (account: Account, role: string) => {
+    setSavingRole(account.id)
+    try {
+      // If it couldn't be saved, the pick stays so they can try again
+      if (await change(account, { role }, `is now ${role === "EMPLOYER" ? "an employer" : `a ${ROLE_LABELS[role].toLowerCase()}`}`)) {
+        unpick(account.id)
+        // Your own role: the app was loaded with the old one, so load it again to get the new tabs and pages
+        if (account.id === me?.id) await reloadRealData()
+      }
+    } catch {
+      toast.error("Couldn't save the role. Check your connection and try again.")
+    } finally {
+      setSavingRole(null)
+    }
+  }
   const approve = (account: Account, approved: boolean) => change(account, { approved }, approved ? "is approved" : "is no longer approved")
   const givePremium = (account: Account, premium: boolean) => change(account, { premium }, premium ? "has Premium for a year" : "no longer has Premium")
   const hasPremium = (a: Account) => !!a.premiumUntil && new Date(a.premiumUntil) > new Date()
   const can = (p: AdminPermission) => !!me?.permissions.includes(p)
-  const waiting = accounts?.filter((a) => a.role === "EMPLOYER" && !a.approved).length ?? 0
 
   if (IS_DEMO) return <p className="text-sm text-muted-foreground">The demo has no admin page.</p>
   if (error) return <p className="text-sm text-muted-foreground">{error}</p>
@@ -110,19 +130,10 @@ export default function AdminPage() {
   const shown = accounts
     .filter((a) => inGroup(a, group) && (!q || `${a.name} ${a.email} ${a.company}`.toLowerCase().includes(q)))
     .sort((a, b) => Number(b.role === "EMPLOYER" && !b.approved) - Number(a.role === "EMPLOYER" && !a.approved))
-  const admins = accounts.filter((a) => inGroup(a, "admins")).length
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageHeader
-        toolbar
-        title="Accounts"
-        subtitle={
-          <>
-            {accounts.length} accounts · {admins} admins{waiting > 0 && ` · ${waiting} waiting for approval`} · you are {me.owner ? "an owner (every permission)" : "a co-admin"}
-          </>
-        }
-      />
+      <PageHeader toolbar title="Accounts" />
       <div className={PAGE_TOOLBAR}>
         <div className="flex flex-wrap items-center gap-2">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email or company" className="h-9 w-full sm:w-72" />
@@ -174,9 +185,10 @@ export default function AdminPage() {
             {/* Recruiter is its own permission: without it, recruiters stay recruiters and nobody becomes one */}
             {(a.role === "RECRUITER" ? can("recruiters") : can("roles") || can("recruiters")) ? (
               <select
-                value={a.role}
-                onChange={(e) => setRole(a, e.target.value)}
-                className="h-9 rounded-lg border bg-background px-2 text-sm"
+                value={picked[a.id] ?? a.role}
+                disabled={savingRole === a.id}
+                onChange={(e) => (e.target.value === a.role ? unpick(a.id) : setPicked((p) => ({ ...p, [a.id]: e.target.value })))}
+                className={`h-9 rounded-lg border bg-background px-2 text-sm ${picked[a.id] ? "border-primary" : ""}`}
                 aria-label={`Role of ${a.name || a.email}`}
               >
                 {(a.role === "RECRUITER" || can("roles") || a.role === "SEEKER") && <option value="SEEKER">Job seeker</option>}
@@ -184,13 +196,27 @@ export default function AdminPage() {
                 {can("recruiters") && <option value="RECRUITER">Recruiter</option>}
               </select>
             ) : (
-              <span className="text-sm text-muted-foreground">{{ SEEKER: "Job seeker", EMPLOYER: "Employer", RECRUITER: "Recruiter" }[a.role] ?? a.role}</span>
+              <span className="text-sm text-muted-foreground">{ROLE_LABELS[a.role] ?? a.role}</span>
             )}
             {/* Co-admin permissions: not for owners, and not for yourself */}
             {can("admins") && !a.owner && a.id !== me.id && (
               <Button variant="outline" size="sm" onClick={() => setEditing(a)} aria-label={`Admin permissions of ${a.name || a.email}`}>
                 {a.adminPermissions.length ? <ShieldCheckIcon className="text-primary" /> : <ShieldIcon />} Admin
               </Button>
+            )}
+            {/* A new role is only given once it's saved */}
+            {picked[a.id] && (
+              <div className="flex w-full flex-wrap items-center justify-end gap-2 rounded-lg bg-brand-soft px-3 py-2">
+                <p className="me-auto text-sm">
+                  Change role from {ROLE_LABELS[a.role] ?? a.role} to <strong className="font-semibold">{ROLE_LABELS[picked[a.id]]}</strong>
+                </p>
+                <Button variant="outline" size="sm" disabled={savingRole === a.id} onClick={() => unpick(a.id)}>
+                  Cancel
+                </Button>
+                <Button size="sm" disabled={savingRole === a.id} onClick={() => saveRole(a, picked[a.id])}>
+                  Save changes
+                </Button>
+              </div>
             )}
           </li>
         ))}
